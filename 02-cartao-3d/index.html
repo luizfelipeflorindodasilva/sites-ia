@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Órbita — o cartão feito para ir longe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #f3e3d3; --ink: #141414; --soft: rgba(20,20,20,.55); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: Inter, system-ui, sans-serif; color: var(--ink); background: var(--bg); transition: background .2s linear; overflow-x: hidden; }
+  canvas#cena { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; pointer-events: none; }
+  .ceu { position: fixed; inset: 0; z-index: 0; background:
+      radial-gradient(120% 70% at 50% 110%, #e9a46b 0%, transparent 60%),
+      radial-gradient(80% 50% at 20% 0%, #fff6ec 0%, transparent 70%);
+    transition: opacity .4s; }
+  header { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 22px 5vw; }
+  .marca { font-weight: 500; letter-spacing: .32em; font-size: 13px; }
+  .marca b { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); margin-right: 10px; vertical-align: 1px; }
+  nav a { color: var(--ink); text-decoration: none; font-size: 13px; margin-left: 28px; opacity: .7; }
+  .botao { background: var(--ink); color: var(--bg) !important; opacity: 1 !important; padding: 10px 18px; border-radius: 99px; }
+  main { position: relative; z-index: 2; }
+  section { min-height: 100vh; display: flex; align-items: center; padding: 0 7vw; }
+  .texto { max-width: 440px; }
+  .direita { justify-content: flex-end; }
+  .rotulo { font-size: 12px; letter-spacing: .25em; text-transform: uppercase; color: var(--soft); margin-bottom: 18px; }
+  h1, h2 { font-family: "Instrument Serif", serif; font-weight: 400; line-height: .95; }
+  h1 { font-size: clamp(56px, 8vw, 120px); }
+  h2 { font-size: clamp(44px, 5.5vw, 84px); }
+  h1 i, h2 i { color: #d4561a; }
+  p { margin-top: 22px; font-size: 16px; line-height: 1.6; color: var(--soft); font-weight: 300; }
+  .numeros { display: flex; gap: 40px; margin-top: 34px; }
+  .numeros strong { display: block; font-family: "Instrument Serif", serif; font-size: 44px; font-weight: 400; }
+  .numeros span { font-size: 12px; color: var(--soft); }
+  .final { flex-direction: column; justify-content: center; text-align: center; }
+  .final .texto { max-width: 640px; }
+  .final a.botao { display: inline-block; margin-top: 34px; text-decoration: none; padding: 16px 30px; font-size: 15px; }
+  .barra { position: fixed; left: 5vw; bottom: 28px; z-index: 5; display: flex; gap: 8px; }
+  .barra i { width: 26px; height: 2px; background: var(--ink); opacity: .15; transition: opacity .3s; }
+  .barra i.ativo { opacity: .9; }
+  .dica { position: fixed; right: 5vw; bottom: 24px; z-index: 5; font-size: 12px; color: var(--soft); letter-spacing: .1em; }
+  .aparece { opacity: 0; transform: translateY(40px); transition: opacity .9s ease, transform .9s ease; }
+  .aparece.visivel { opacity: 1; transform: none; }
+  @media (max-width: 760px) { nav a:not(.botao) { display: none; } section, .direita { justify-content: center; align-items: flex-end; padding-bottom: 12vh; } }
+</style>
+</head>
+<body>
+<div class="ceu"></div>
+<canvas id="cena"></canvas>
+<header>
+  <div class="marca"><b></b>ÓRBITA</div>
+  <nav><a href="#materiais">Materiais</a><a href="#beneficios">Benefícios</a><a class="botao" href="#final">Peça o seu</a></nav>
+</header>
+
+<main>
+  <section>
+    <div class="texto aparece">
+      <div class="rotulo">Cartão de crédito · 2027</div>
+      <h1>Menos comum.<br><i>Mais</i> possível.</h1>
+      <p>Para os lugares que você ainda não foi e para as coisas que você ainda não viu. Um cartão, nenhuma fronteira.</p>
+    </div>
+  </section>
+
+  <section class="direita" id="materiais">
+    <div class="texto aparece">
+      <div class="rotulo">01 · Vidro âmbar</div>
+      <h2>Feito para ir a lugares <i>novos</i>.</h2>
+      <p>Policarbonato translúcido com reflexo âmbar. Cada cartão capta a luz de um jeito diferente.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="texto aparece">
+      <div class="rotulo">02 · Metal grafite</div>
+      <h2>Pesa o que <i>vale</i>.</h2>
+      <p>18 gramas de aço escovado com acabamento em verniz. Feito para durar mais do que a sua próxima viagem.</p>
+      <div class="numeros"><div><strong>0%</strong><span>IOF no exterior</span></div><div><strong>2,5×</strong><span>pontos por real</span></div></div>
+    </div>
+  </section>
+
+  <section class="direita" id="beneficios">
+    <div class="texto aparece">
+      <div class="rotulo">03 · Gelo fosco</div>
+      <h2>A diferença está no <i>detalhe</i>.</h2>
+      <p>Acabamento fosco que some na mão. Sem número impresso, sem tarja: os seus dados ficam só no app.</p>
+    </div>
+  </section>
+
+  <section class="final" id="final">
+    <div class="texto aparece">
+      <div class="rotulo">Escolha o seu material</div>
+      <h2>Três cartões.<br>Uma <i>órbita</i>.</h2>
+      <p>Peça o seu em dois minutos. Sem anuidade no primeiro ano.</p>
+      <a class="botao" href="#">Quero o meu Órbita</a>
+    </div>
+  </section>
+</main>
+
+<div class="barra"><i class="ativo"></i><i></i><i></i><i></i><i></i></div>
+<div class="dica">role para girar ↓</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const canvas = document.getElementById('cena');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+camera.position.set(0, 0, 9);
+
+const luz = new THREE.DirectionalLight(0xffffff, 2.2); luz.position.set(3, 4, 5); scene.add(luz);
+const luzQuente = new THREE.PointLight(0xff8a3d, 30, 20); luzQuente.position.set(-3, -2, 3); scene.add(luzQuente);
+
+// Rosto do cartão: logo + chip desenhados num canvas
+function texturaFace(cor) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 646;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height);
+  g.fillStyle = cor; g.font = '500 44px Inter, sans-serif'; g.letterSpacing = '14px';
+  g.fillText('ÓRBITA', 70, 110);
+  g.beginPath(); g.arc(860, 95, 16, 0, Math.PI * 2); g.fill();
+  const grad = g.createLinearGradient(70, 260, 210, 360);
+  grad.addColorStop(0, '#f6d58a'); grad.addColorStop(1, '#b88a2e');
+  g.fillStyle = grad; g.beginPath(); g.roundRect(70, 250, 140, 105, 18); g.fill();
+  g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 3;
+  for (const y of [285, 320]) { g.beginPath(); g.moveTo(70, y); g.lineTo(210, y); g.stroke(); }
+  g.beginPath(); g.moveTo(140, 250); g.lineTo(140, 355); g.stroke();
+  g.fillStyle = cor; g.globalAlpha = .7; g.font = '300 30px Inter, sans-serif';
+  g.fillText('INFINITE', 760, 580);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+
+const grupo = new THREE.Group(); scene.add(grupo);
+const geo = new RoundedBoxGeometry(3.4, 2.14, 0.05, 6, 0.16);
+const mat = new THREE.MeshPhysicalMaterial({
+  color: 0xff7a1a, metalness: 0, roughness: 0.12, transmission: 1, thickness: 0.6, ior: 1.5,
+  clearcoat: 1, clearcoatRoughness: 0.1, iridescence: 0.35, iridescenceIOR: 1.3, envMapIntensity: 1.2
+});
+const cartao = new THREE.Mesh(geo, mat); grupo.add(cartao);
+
+const faces = [texturaFace('#ffffff'), texturaFace('#ffffff'), texturaFace('#1a1a1a')];
+const faceMat = new THREE.MeshBasicMaterial({ map: faces[0], transparent: true, depthWrite: false });
+const face = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.14), faceMat);
+face.position.z = 0.027; grupo.add(face);
+const verso = face.clone(); verso.rotation.y = Math.PI; verso.position.z = -0.027; grupo.add(verso);
+
+// Estados de material por seção: [cor, metal, rugosidade, transmissão, iridescência, fundo]
+const estados = [
+  { cor: new THREE.Color(0xff6a10), metal: 0.2, rug: 0.08, trans: 0.35, iri: 0.8, fundo: new THREE.Color(0xf3e3d3), face: 0 },
+  { cor: new THREE.Color(0xff5a00), metal: 0.3, rug: 0.05, trans: 0.25, iri: 1, fundo: new THREE.Color(0xeef1f6), face: 0 },
+  { cor: new THREE.Color(0x1b1b1d), metal: 1, rug: 0.32, trans: 0, iri: 0.15, fundo: new THREE.Color(0xe7e7e4), face: 1 },
+  { cor: new THREE.Color(0xaebfd8), metal: 0.15, rug: 0.38, trans: 0.2, iri: 0.5, fundo: new THREE.Color(0xe6ecf4), face: 2 },
+  { cor: new THREE.Color(0xff6a10), metal: 0.2, rug: 0.08, trans: 0.35, iri: 0.8, fundo: new THREE.Color(0xf3e3d3), face: 0 },
+];
+// Posição do cartão em cada seção (oposta ao texto)
+const posX = [1.9, -1.9, 1.9, -1.9, 0];
+const posY = [0, 0, 0, 0, -1.6];
+
+const ceu = document.querySelector('.ceu');
+const marcas = [...document.querySelectorAll('.barra i')];
+let alvo = 0, atual = 0, mouseX = 0, mouseY = 0;
+addEventListener('mousemove', e => { mouseX = e.clientX / innerWidth - .5; mouseY = e.clientY / innerHeight - .5; });
+addEventListener('scroll', () => { alvo = scrollY / innerHeight; });
+
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('visivel')), { threshold: .35 });
+document.querySelectorAll('.aparece').forEach(el => io.observe(el));
+
+function redimensionar() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  meiaLargura = Math.tan(THREE.MathUtils.degToRad(16)) * camera.position.z * camera.aspect;
+  grupo.scale.setScalar(w < 760 ? 0.62 : THREE.MathUtils.clamp(meiaLargura / 4.4, 0.55, 1));
+}
+var meiaLargura = 4;
+addEventListener('resize', redimensionar); redimensionar();
+
+const tmpCor = new THREE.Color(), tmpFundo = new THREE.Color();
+const relogio = new THREE.Clock();
+function quadro() {
+  const t = relogio.getElapsedTime();
+  atual += (alvo - atual) * 0.08;
+  const i = Math.min(Math.floor(atual), estados.length - 2);
+  const f = THREE.MathUtils.smoothstep(atual - i, 0.15, 0.85);
+  const a = estados[i], b = estados[i + 1];
+
+  mat.color.copy(tmpCor.copy(a.cor).lerp(b.cor, f));
+  mat.metalness = THREE.MathUtils.lerp(a.metal, b.metal, f);
+  mat.roughness = THREE.MathUtils.lerp(a.rug, b.rug, f);
+  mat.transmission = THREE.MathUtils.lerp(a.trans, b.trans, f);
+  mat.iridescence = THREE.MathUtils.lerp(a.iri, b.iri, f);
+  faceMat.map = faces[f < 0.5 ? a.face : b.face];
+  faceMat.opacity = 1 - Math.sin(f * Math.PI) * 0.85;
+
+  tmpFundo.copy(a.fundo).lerp(b.fundo, f);
+  document.body.style.background = '#' + tmpFundo.getHexString();
+  ceu.style.opacity = Math.max(0, 1 - atual * 1.2);
+
+  const mobile = innerWidth < 760;
+  grupo.position.x = mobile ? 0 : THREE.MathUtils.lerp(posX[i], posX[i + 1], f) / 1.9 * meiaLargura * 0.46;
+  grupo.position.y = (mobile ? 0.9 : THREE.MathUtils.lerp(posY[i], posY[i + 1], f)) + Math.sin(t * 1.2) * 0.06;
+  // Gira uma volta inteira a cada seção, mais a inclinação pelo mouse
+  grupo.rotation.y = atual * Math.PI * 2 * 0.5 + (i % 2 ? -0.35 : 0.35) + mouseX * 0.5;
+  grupo.rotation.x = -0.18 + Math.sin(atual * Math.PI) * 0.25 + mouseY * 0.35;
+  grupo.rotation.z = Math.sin(t * 0.6) * 0.04 + (i === 3 ? 0.15 : -0.08) * f;
+
+  marcas.forEach((m, k) => m.classList.toggle('ativo', k === Math.round(atual)));
+  renderer.render(scene, camera);
+  requestAnimationFrame(quadro);
+}
+quadro();
+</script>
+</body>
+</html>
