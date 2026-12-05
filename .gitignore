@@ -1,0 +1,9 @@
+**/blender/teste-*/
+**/blender/*.out
+**/blender/*.log
+**/blender/painel.jpg
+.netlify/
+node_modules/
+**/demo/quadros/
+**/critica/*.jpg
+dist/

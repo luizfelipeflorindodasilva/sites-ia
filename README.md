@@ -1,0 +1,25 @@
+# Sites com IA: 10 conceitos de design com render 3D realista
+
+São 10 sites conceito, cada um com um estilo de design diferente. Todos foram feitos com IA (Claude) e com render 3D no Blender (Cycles), num PC comum: GTX 1660 com 6 GB.
+
+| # | Site | Estilo | Status |
+|---|---|---|---|
+| 02 | [Órbita: cartão de crédito](02-cartao-3d/) | Produto premium que gira com a rolagem: vidro, metal e gelo | ✅ |
+
+## Como funciona
+1. **Modelagem e render por código:** um script Python gera a cena no Blender (modelo, materiais PBR, luz de estúdio e câmera) e renderiza a sequência na GPU.
+2. **Rolagem:** o site troca os quadros conforme a página rola, no estilo das páginas de produto da Apple.
+3. **Análise crítica com IA:** cada site passa por uma revisão de design antes de ser publicado.
+
+## Rodar localmente
+```bash
+python -m http.server 5510
+# abra http://localhost:5510/02-cartao-3d/
+```
+
+Para refazer o render:
+```bash
+blender -b -P 02-cartao-3d/blender/cartao.py -- metal 96 02-cartao-3d/quadros/metal
+```
+
+*Marca fictícia, criada só para estudo de design.*

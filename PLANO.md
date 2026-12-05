@@ -17,6 +17,13 @@ Os vídeos de referência estão em `D:\reels-analise\videos`, e os painéis de 
 - **PC:** siga as regras de `D:\radar-projetos\RECURSOS.md`.
 - **Idioma:** responda sempre em português do Brasil, sem nenhuma frase em inglês. Os textos dos sites também ficam em português.
 
+## Entrega de cada site (obrigatória)
+1. Render 3D realista no Blender (Cycles na GPU), até ~80% da máquina.
+2. Análise crítica com IA, aplicando as correções.
+3. Publicação no GitHub (este repositório) e no Netlify (um site por pasta).
+4. **Vídeo de demonstração** de 1920×1080 com legendas e capa, no modelo do Pomar Vivo, feito com `ferramentas/gravar_demo.py`.
+5. Rascunho do post do LinkedIn em `D:\linkedin-carreira\posts\`. Ele só é publicado com o OK do usuário.
+
 ## Os 10 sites
 | # | Tema | Referência | Efeito principal |
 |---|---|---|---|
