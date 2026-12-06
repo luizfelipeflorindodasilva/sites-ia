@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rota — seu dinheiro sem fronteiras</title>
+<meta name="description" content="Rota: conta global para enviar, receber e converter dinheiro em 40 moedas. Projeto conceito de site com globo 3D em tempo real.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --tinta: #fff; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scrollbar-width: none; }
+  body { font-family: Inter, system-ui, sans-serif; background: #ff0062; color: #fff; overflow-x: hidden; }
+  canvas#globo { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; pointer-events: none; }
+  header { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 22px 5vw; color: var(--tinta); }
+  .logo { display: flex; align-items: center; gap: 10px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 24px; letter-spacing: -.04em; }
+  .logo svg { width: 28px; height: 28px; }
+  nav { display: flex; gap: 30px; align-items: center; font-size: 14px; font-weight: 500; }
+  nav a { color: inherit; text-decoration: none; opacity: .82; }
+  .botao { display: inline-flex; align-items: center; gap: 8px; background: var(--tinta); color: var(--fundo, #ff0062) !important; opacity: 1 !important; padding: 11px 20px; border-radius: 99px; font-weight: 600; text-decoration: none; }
+  main { position: relative; z-index: 2; }
+  section { min-height: 100vh; display: flex; align-items: center; padding: 0 5vw; position: relative; }
+  .direita { justify-content: flex-end; }
+  .texto { max-width: 520px; }
+  .rotulo { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; font-weight: 600; opacity: .75; margin-bottom: 18px; display: flex; gap: 10px; align-items: center; }
+  .rotulo::before { content: ""; width: 26px; height: 2px; background: currentColor; }
+  h1, h2 { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; letter-spacing: -.045em; line-height: .92; }
+  h1 { font-size: clamp(60px, 8.2vw, 150px); }
+  h2 { font-size: clamp(40px, 4.6vw, 80px); }
+  p { margin-top: 22px; font-size: 17px; line-height: 1.6; opacity: .86; max-width: 440px; }
+  .acoes { display: flex; gap: 14px; margin-top: 34px; flex-wrap: wrap; }
+  .acoes a { text-decoration: none; font-weight: 600; font-size: 15px; padding: 15px 26px; border-radius: 99px; }
+  .claro { background: #fff; color: #ff0062; }
+  .contorno { border: 1.5px solid currentColor; color: inherit; }
+  .hero { align-items: flex-start; flex-direction: column; justify-content: center; padding-top: 6vh; }
+  .numeros { position: absolute; left: 5vw; bottom: 9vh; display: flex; gap: 46px; }
+  .numeros strong, .dados strong { display: block; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 34px; letter-spacing: -.04em; }
+  .numeros span, .dados span { font-size: 13px; opacity: .75; }
+  .dados { display: flex; gap: 40px; margin-top: 32px; }
+  .t-escuro { color: #181818; }
+  .final { flex-direction: column; justify-content: flex-start; text-align: center; padding-top: 15vh; }
+  .final .texto { max-width: 760px; }
+  .final p { margin-left: auto; margin-right: auto; }
+  .final .acoes { justify-content: center; }
+  .aviso-conceito { margin-top: 16px; font-size: 12px; opacity: .5; }
+  .cartao { position: fixed; z-index: 3; left: 0; top: 0; pointer-events: none; display: flex; align-items: center; gap: 9px; background: rgba(255,255,255,.96); color: #181818; border-radius: 14px; padding: 9px 14px 9px 10px; font-size: 13px; font-weight: 500; box-shadow: 0 10px 30px rgba(0,0,0,.18); opacity: 0; white-space: nowrap; will-change: transform, opacity; }
+  .cartao i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px; color: #fff; background: #181818; }
+  .cartao b { display: block; font-weight: 700; font-size: 14px; }
+  .cartao small { display: block; opacity: .6; font-size: 11px; }
+  .faixa { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; height: 40px; overflow: hidden; border-top: 1px solid rgba(255,255,255,.22); color: var(--tinta); font-size: 13px; font-weight: 500; }
+  .faixa div { position: absolute; top: 0; left: 0; height: 40px; display: flex; align-items: center; gap: 46px; white-space: nowrap; will-change: transform; }
+  .faixa em { font-style: normal; opacity: .6; margin-right: 6px; }
+  .carregando { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #ff0062; color: #fff; transition: opacity .6s; font-size: 12px; letter-spacing: .3em; }
+  .carregando.fim { opacity: 0; pointer-events: none; }
+  .aparece { opacity: 0; transform: translateY(36px); transition: opacity .9s ease, transform .9s ease; }
+  .aparece.visivel { opacity: 1; transform: none; }
+  .gravando .aparece { transition: none; opacity: 1; transform: none; }
+  @media (max-width: 1100px) {
+    nav a:not(.botao) { display: none; }
+    section, .direita { align-items: flex-end; justify-content: flex-start; padding-bottom: 12vh; }
+    .hero { justify-content: flex-end; padding-bottom: 20vh; }
+    h1 { font-size: 15vw; }
+    h2 { font-size: 10vw; }
+    p { font-size: 16px; }
+    .numeros { bottom: 8vh; gap: 26px; }
+    .numeros strong, .dados strong { font-size: 24px; }
+    .final { justify-content: flex-start; padding-top: 15vh; }
+    .cartao { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="carregando" id="carregando">CONECTANDO ROTAS</div>
+<canvas id="globo"></canvas>
+<header>
+  <div class="logo"><svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M5 18c5-9 13-11 18-8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="23" cy="10" r="2.6" fill="currentColor"/></svg>rota</div>
+  <nav><a href="#envio">Envio</a><a href="#cambio">Câmbio</a><a href="#seguranca">Segurança</a><a class="botao" href="#final">Abrir conta</a></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="rotulo aparece">Conta global · Pix internacional</div>
+    <h1 class="aparece">Seu dinheiro<br>sem fronteiras.</h1>
+    <p class="aparece">Envie, receba e converta em 40 moedas, com o câmbio comercial e a velocidade de um Pix.</p>
+    <div class="acoes aparece"><a class="claro" href="#final">Abrir conta grátis</a><a class="contorno" href="#cambio">Ver tarifas</a></div>
+    <div class="numeros aparece">
+      <div><strong>180</strong><span>países</span></div>
+      <div><strong>40</strong><span>moedas</span></div>
+      <div><strong>R$ 0</strong><span>de mensalidade</span></div>
+    </div>
+  </section>
+
+  <section id="envio" class="t-escuro">
+    <div class="texto aparece">
+      <div class="rotulo">01 · Envio</div>
+      <h2>Chega antes do café esfriar.</h2>
+      <p>De São Paulo a Lisboa em 12 segundos. O valor final em euros fica travado antes de você confirmar.</p>
+      <div class="dados"><div><strong>12 s</strong><span>tempo médio</span></div><div><strong>24/7</strong><span>inclusive feriados</span></div></div>
+    </div>
+  </section>
+
+  <section class="direita" id="cambio">
+    <div class="texto aparece">
+      <div class="rotulo">02 · Câmbio</div>
+      <h2>O câmbio de verdade. Sem letra miúda.</h2>
+      <p>Usamos a taxa comercial do momento e mostramos a tarifa em reais antes do envio. Nada de spread escondido.</p>
+      <div class="dados"><div><strong>0,6%</strong><span>tarifa única</span></div><div><strong>40</strong><span>moedas na mesma conta</span></div></div>
+    </div>
+  </section>
+
+  <section id="seguranca">
+    <div class="texto aparece">
+      <div class="rotulo">03 · Segurança</div>
+      <h2>Cada rota, vigiada de ponta a ponta.</h2>
+      <p>Criptografia, biometria e análise de risco em tempo real em cada transferência, do primeiro ao último centavo.</p>
+      <div class="dados"><div><strong>256 bits</strong><span>de criptografia</span></div><div><strong>24/7</strong><span>monitoramento</span></div></div>
+    </div>
+  </section>
+
+  <section class="final" id="final">
+    <div class="texto aparece">
+      <div class="rotulo" style="justify-content:center">Comece hoje</div>
+      <h2>O mundo inteiro<br>cabe no seu bolso.</h2>
+      <p>Abra sua conta em 5 minutos, direto pelo celular.</p>
+      <div class="acoes"><a class="claro" href="#" style="color:#181818">Abrir minha conta</a></div>
+      <div class="aviso-conceito">Projeto conceito de portfólio. A Rota não é uma instituição real.</div>
+    </div>
+  </section>
+</main>
+
+<div class="cartao" id="c0"></div><div class="cartao" id="c1"></div><div class="cartao" id="c2"></div>
+<div class="faixa"><div id="ticker"></div></div>
+
+<script>
+// Globo da Rota em tempo real (WebGL2). Luz e reflexo vêm de um "matcap" renderizado no Blender (Cycles);
+// os continentes são uma máscara gerada por script; pontos, rotas e cidades são calculados na GPU.
+const tela = document.getElementById('globo');
+const gl = tela.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+const aviso = document.getElementById('carregando');
+const mobile = matchMedia('(max-width: 1100px)').matches;
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+
+// ---------- Cidades e rotas ----------
+const C = { sp: [-46.6, -23.5], ny: [-74, 40.7], mex: [-99.1, 19.4], lis: [-9.1, 38.7], lon: [-0.1, 51.5], lag: [3.4, 6.5],
+  dxb: [55.3, 25.2], bom: [72.9, 19.1], sin: [103.8, 1.35], tyo: [139.7, 35.7], syd: [151.2, -33.9] };
+// [origem, destino, etapa, cartão]
+const ROTAS = [
+  ['sp', 'ny', 0, ['Nova York', 'US$ 820,00', '$']], ['mex', 'sp', 0, null],
+  ['sp', 'lis', 1, ['Lisboa', '€ 412,30', '€']], ['ny', 'lon', 1, ['Londres', '£ 1.180,00', '£']], ['sp', 'lag', 1, null],
+  ['lon', 'dxb', 2, ['Dubai', 'AED 5.400', 'د']], ['dxb', 'bom', 2, ['Mumbai', '₹ 98.000', '₹']], ['lag', 'dxb', 2, null],
+  ['bom', 'sin', 3, ['Singapura', 'S$ 2.150', '$']], ['sin', 'tyo', 3, ['Tóquio', '¥ 180.000', '¥']], ['sin', 'syd', 3, null],
+  ['tyo', 'mex', 4, null], ['syd', 'sp', 4, null],
+];
+const vetor = ([lon, lat]) => { const a = lon * Math.PI / 180, b = lat * Math.PI / 180; return [Math.cos(b) * Math.sin(a), Math.sin(b), Math.cos(b) * Math.cos(a)]; };
+
+// ---------- Etapas: posição do globo, paleta e cores ----------
+const ETAPAS = [
+  { fundo: '#ff0062', tinta: '#ffffff', corpo: '#1d0010', ponto: '#ff7aa8', rota: '#ffffff', lon: -55, lat: 8,  d: [.70, .56, .52], m: [.5, .27, .40] },
+  { fundo: '#fff000', tinta: '#181818', corpo: '#3a0012', ponto: '#ff0062', rota: '#ff0062', lon: -25, lat: 20, d: [.70, .53, .42], m: [.5, .30, .40] },
+  { fundo: '#5b08e8', tinta: '#ffffff', corpo: '#12053a', ponto: '#ff167a', rota: '#fdfeff', lon: 38,  lat: 24, d: [.30, .53, .42], m: [.5, .30, .40] },
+  { fundo: '#0730b5', tinta: '#ffffff', corpo: '#030f3a', ponto: '#f76600', rota: '#ff9a3d', lon: 122, lat: 6,  d: [.70, .53, .42], m: [.5, .30, .40] },
+  { fundo: '#181818', tinta: '#ffffff', corpo: '#060606', ponto: '#ffffff', rota: '#ffffff', lon: 192, lat: -4, d: [.50, 1.24, .80], m: [.5, .92, .82] },
+].map(e => ({ ...e, cFundo: hex(e.fundo), cTinta: hex(e.tinta), cCorpo: hex(e.corpo), cPonto: hex(e.ponto), cRota: hex(e.rota) }));
+const MULTI = new Float32Array(['#ff0062', '#fff000', '#8f5bff', '#f76600'].flatMap(hex));
+const CORES_ETAPA = new Float32Array(['#ffffff', '#ff0062', '#c9a8ff', '#ff9a3d', '#fff000'].flatMap(hex));
+
+// ---------- WebGL ----------
+const VS_TELA = `#version 300 es
+void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
+const FS_GLOBO = `#version 300 es
+precision highp float;
+uniform vec2 uRes, uCentro; uniform float uRaio, uTempo, uMulti;
+uniform mat3 uRot; uniform sampler2D uTerra, uMatcap;
+uniform vec3 uCorpo, uPonto, uPal[4];
+out vec4 saida;
+void main() {
+  vec2 frag = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 q = (frag - uCentro) / uRaio; q.y = -q.y;
+  float r = length(q), px = 1.0 / uRaio;
+  // Atmosfera: brilho suave em volta da esfera
+  float halo = exp(-max(r - 1.0, 0.0) * 7.0) * smoothstep(1.0 - px, 1.0 + px * 2.0, r) * 0.55;
+  vec4 fora = vec4(uPonto * halo, halo);
+  if (r > 1.0 + px * 2.0) { saida = fora; return; }
+  vec3 n = vec3(q, sqrt(max(0.0, 1.0 - r * r)));
+  vec3 mc = texture(uMatcap, vec2(n.x * 0.5 + 0.5, 0.5 - n.y * 0.5)).rgb;
+  vec3 p = transpose(uRot) * n;
+  float lat = degrees(asin(clamp(p.y, -1.0, 1.0))), lon = degrees(atan(p.x, p.z));
+  const float D = 1.3;
+  float i = floor(lat / D + 0.5), latc = i * D;
+  float nc = max(1.0, floor(360.0 * cos(radians(latc)) / D)), dl = 360.0 / nc;
+  float j = floor(lon / dl + 0.5), lonc = j * dl;
+  vec2 dd = vec2(radians(lon - lonc) * cos(radians(lat)), radians(lat - latc));
+  float aa = px / max(n.z, 0.18);
+  float disco = 1.0 - smoothstep(radians(D) * 0.31 - aa, radians(D) * 0.31 + aa, length(dd));
+  float terra = step(0.5, texture(uTerra, vec2(fract(lonc / 360.0 + 0.5), 0.5 - latc / 180.0)).r);
+  float h = fract(sin(i * 12.9898 + j * 78.233) * 43758.5453);
+  vec3 cp = mix(uPonto, uPal[int(h * 3.999)], uMulti);
+  float brilhoPonto = disco * (terra > 0.5 ? 0.82 + 0.18 * sin(uTempo * 2.0 + h * 40.0) : 0.09) * (0.3 + 0.7 * n.z);
+  vec3 cor = uCorpo * (0.35 + 1.25 * mc.r) + cp * brilhoPonto * 1.25;
+  cor += uPonto * pow(1.0 - n.z, 3.0) * 0.55;
+  cor += vec3(mc.g) * 0.42;
+  float a = 1.0 - smoothstep(1.0 - px, 1.0 + px, r);
+  saida = vec4(cor * a, a) + fora * (1.0 - a);
+}`;
+const VS_ROTA = `#version 300 es
+in vec3 aA, aB; in vec4 aInfo;   // t ao longo da rota, índice da rota, semente, tipo (0 rota, 1 origem, 2 destino)
+uniform vec2 uRes, uCentro; uniform float uRaio, uTempo, uDpr, uMulti;
+uniform mat3 uRot; uniform float uProg[16]; uniform vec3 uRotaCor, uCorEtapa[5];
+uniform float uEtapaRota[16];
+out vec4 vCor; flat out float vTipo; out float vSemente;
+void main() {
+  float t = aInfo.x; int k = int(aInfo.y); float tipo = aInfo.w; float prog = uProg[k];
+  float ang = acos(clamp(dot(aA, aB), -1.0, 1.0));
+  vec3 p = (sin((1.0 - t) * ang) * aA + sin(t * ang) * aB) / sin(ang);
+  p *= 1.0 + sin(3.14159 * t) * (0.03 + 0.30 * ang / 3.14159);
+  vec3 v = uRot * p;
+  vec2 tela = uCentro + uRaio * vec2(v.x, -v.y);
+  gl_Position = vec4(tela.x / uRes.x * 2.0 - 1.0, 1.0 - tela.y / uRes.y * 2.0, 0.0, 1.0);
+  float vis = v.z > 0.0 ? 1.0 : smoothstep(1.0, 1.04, length(v.xy));
+  vec3 base = mix(uRotaCor, uCorEtapa[int(uEtapaRota[k])], uMulti);
+  float a, tam;
+  if (tipo < 0.5) {
+    float desenhado = step(t, prog);
+    float cabeca = prog < 0.999 ? exp(-pow((t - prog) * 28.0, 2.0)) : 0.0;
+    float pp = fract(uTempo * 0.32 + aInfo.z);
+    float pulso = step(0.999, prog) * exp(-pow((t - pp) * 22.0, 2.0));
+    a = desenhado * (0.75 + 0.25 * pulso) + cabeca;
+    tam = uDpr * (2.4 + 3.5 * max(cabeca, pulso));
+    vCor = vec4(mix(base, vec3(1.0), max(cabeca, pulso) * 0.6), a * vis);
+  } else {
+    float mostra = tipo < 1.5 ? step(0.001, prog) : smoothstep(0.95, 1.0, prog);
+    tam = uDpr * 30.0;
+    vCor = vec4(base, mostra * vis);
+  }
+  gl_PointSize = tam; vTipo = tipo; vSemente = aInfo.z;
+}`;
+const FS_ROTA = `#version 300 es
+precision highp float;
+in vec4 vCor; flat in float vTipo; in float vSemente; uniform float uTempo; out vec4 saida;
+void main() {
+  float d = length(gl_PointCoord - 0.5);
+  float a;
+  vec3 c = vCor.rgb;
+  if (vTipo < 0.5) { a = smoothstep(0.5, 0.15, d); }
+  else {
+    float nucleo = smoothstep(0.13, 0.09, d);
+    float rr = fract(uTempo * 0.55 + vSemente) * 0.46;
+    float anel = smoothstep(0.035, 0.0, abs(d - rr)) * (1.0 - rr / 0.46);
+    float miolo = smoothstep(0.06, 0.03, d);
+    a = max(max(nucleo, anel * 0.9), 0.0);
+    c = mix(c, vec3(1.0), miolo);
+  }
+  a *= vCor.a;
+  saida = vec4(c * a, a);
+}`;
+
+let pronto = false, falhou = !gl, G = {}, R = {}, nPontos = 0;
+function programa(vs, fs, U) {
+  const sh = (tipo, src) => { const o = gl.createShader(tipo); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; };
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw gl.getProgramInfoLog(p);
+  const o = { p }; U.forEach(n => o[n] = gl.getUniformLocation(p, n)); return o;
+}
+if (gl) {
+  try {
+    G = programa(VS_TELA, FS_GLOBO, ['uRes', 'uCentro', 'uRaio', 'uTempo', 'uMulti', 'uRot', 'uTerra', 'uMatcap', 'uCorpo', 'uPonto', 'uPal']);
+    R = programa(VS_ROTA, FS_ROTA, ['uRes', 'uCentro', 'uRaio', 'uTempo', 'uDpr', 'uMulti', 'uRot', 'uProg', 'uRotaCor', 'uCorEtapa', 'uEtapaRota']);
+  } catch (e) { console.error(e); falhou = true; }
+}
+if (!falhou) {
+  G.vao = gl.createVertexArray();
+  // Pontos das rotas: 280 por rota + origem e destino
+  const PASSOS = 280, A = [], B = [], INFO = [];
+  ROTAS.forEach(([o, d], k) => {
+    const va = vetor(C[o]), vb = vetor(C[d]), sem = (k * 0.618) % 1;
+    for (let i = 0; i < PASSOS; i++) { A.push(...va); B.push(...vb); INFO.push(i / (PASSOS - 1), k, sem, 0); }
+    A.push(...va, ...va); B.push(...vb, ...vb); INFO.push(0, k, sem, 1, 1, k, sem + .5, 2);
+  });
+  // O destino usa t = 1 (fica na ponta da rota)
+  for (let i = 0; i < INFO.length; i += 4) if (INFO[i + 3] === 2) INFO[i] = 1;
+  nPontos = INFO.length / 4;
+  R.vao = gl.createVertexArray(); gl.bindVertexArray(R.vao);
+  [[A, 'aA', 3], [B, 'aB', 3], [INFO, 'aInfo', 4]].forEach(([d, nome, n]) => {
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW);
+    const l = gl.getAttribLocation(R.p, nome); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 0, 0);
+  });
+  gl.useProgram(R.p);
+  gl.uniform3fv(R.uCorEtapa, CORES_ETAPA);
+  gl.uniform1fv(R.uEtapaRota, new Float32Array(16).map((_, k) => ROTAS[k] ? ROTAS[k][2] : 0));
+  gl.useProgram(G.p); gl.uniform3fv(G.uPal, MULTI);
+  let faltam = 2;
+  const textura = (src, unidade, uni, mip) => {
+    const img = new Image();
+    img.onload = () => {
+      gl.activeTexture(gl.TEXTURE0 + unidade);
+      const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+      gl.useProgram(G.p); gl.uniform1i(uni, unidade);
+      if (--faltam === 0) { pronto = true; aviso.classList.add('fim'); }
+    };
+    img.src = src;
+  };
+  textura('terra.png', 0, G.uTerra, false);
+  textura('matcap.png', 1, G.uMatcap, true);
+}
+if (falhou) { aviso.classList.add('fim'); tela.style.display = 'none'; }
+
+let escalaForcada = 0, dpr = 1;
+function ajustaTamanho() {
+  dpr = escalaForcada || Math.min(devicePixelRatio || 1, 2);
+  const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+  if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
+}
+addEventListener('resize', ajustaTamanho); ajustaTamanho();
+
+// Rotação: o ponto (lon, lat) fica de frente para a câmera
+function rotacao(lon, lat) {
+  const a = -lon * Math.PI / 180, b = lat * Math.PI / 180;
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+  // R = rotX(b) * rotY(a), linhas
+  const m = [[ca, 0, sa], [-sb * -sa, cb, -sb * ca], [cb * -sa, sb, cb * ca]];
+  return m;
+}
+const aplica = (m, v) => [m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2], m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2], m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2]];
+const colunas = m => new Float32Array([m[0][0], m[1][0], m[2][0], m[0][1], m[1][1], m[2][1], m[0][2], m[1][2], m[2][2]]);
+
+// ---------- Faixa de câmbio ----------
+const COTACOES = [['USD/BRL', '5,42', '▲ 0,3%'], ['EUR/BRL', '5,91', '▼ 0,1%'], ['GBP/BRL', '6,88', '▲ 0,2%'], ['JPY/BRL', '0,036', '▲ 0,4%'], ['AED/BRL', '1,48', '▲ 0,3%'], ['INR/BRL', '0,064', '▼ 0,2%'], ['SGD/BRL', '4,05', '▲ 0,1%'], ['AUD/BRL', '3,58', '▼ 0,3%'], ['NGN/BRL', '0,0036', '▲ 0,5%'], ['MXN/BRL', '0,30', '▲ 0,2%']];
+const ticker = document.getElementById('ticker');
+const item = c => `<span><em>${c[0]}</em>${c[1]} <em style="margin-left:6px">${c[2]}</em></span>`;
+ticker.innerHTML = COTACOES.map(item).join('') + COTACOES.map(item).join('');
+let larguraTicker = 0;
+
+// ---------- Página ----------
+const cartoes = [0, 1, 2].map(i => document.getElementById('c' + i));
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('visivel')), { threshold: .25 });
+document.querySelectorAll('.aparece').forEach(el => io.observe(el));
+let alvo = 0, atual = 0, mx = 0, my = 0, px = 0, py = 0, inicio = null, ultimo = performance.now();
+addEventListener('scroll', () => { alvo = scrollY / innerHeight; }, { passive: true });
+addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
+const suave = t => t * t * (3 - 2 * t);
+const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+const mist = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+function hsl([r, g, b]) {
+  const M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, d = M - m;
+  if (!d) return [null, 0, l];
+  const sat = d / (1 - Math.abs(2 * l - 1));
+  let h = M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, sat, l];
+}
+function rgb([h, sat, l]) {
+  const c = (1 - Math.abs(2 * l - 1)) * sat, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return [r + m, g + m, b + m];
+}
+function mistHsl(a, b, t) {
+  let [h1, s1, l1] = hsl(a), [h2, s2, l2] = hsl(b);
+  if (h1 === null) h1 = h2 ?? 0; if (h2 === null) h2 = h1;
+  let dh = ((h2 - h1 + 540) % 360) - 180;
+  return rgb([((h1 + dh * t) % 360 + 360) % 360, s1 + (s2 - s1) * t, l1 + (l2 - l1) * t]);
+}
+const css = c => `rgb(${c.map(v => Math.round(v * 255))})`;
+const prog = new Float32Array(16);
+
+function laco() {
+  const agora = window.__tempo ?? performance.now();
+  const dt = window.__gravando ? 1 / 60 : Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
+  if (!window.__gravando) atual += (alvo - atual) * (1 - Math.exp(-dt * 6));
+  const k = 1 - Math.exp(-dt * 3.5); px += (mx - px) * k; py += (my - py) * k;
+  const s = lim(atual, 0, ETAPAS.length - 1);
+  const i = Math.min(Math.floor(s), ETAPAS.length - 2), f = s - i, g = suave(lim((f - 0.12) / 0.76, 0, 1));
+  const a = ETAPAS[i], b = ETAPAS[i + 1];
+  const tempo = agora / 1000;
+  if (pronto && inicio === null) inicio = tempo;
+  const intro = inicio === null ? 0 : (tempo - inicio) / 2.4;
+
+  // Cores da etapa
+  const fundo = mistHsl(a.cFundo, b.cFundo, g), tinta = mist(a.cTinta, b.cTinta, g);
+  document.body.style.background = css(fundo);
+  document.documentElement.style.setProperty('--tinta', css(tinta));
+  document.documentElement.style.setProperty('--fundo', css(fundo));
+  aviso.style.background = css(fundo);
+
+  // Posição e tamanho do globo
+  const L = mobile ? 'm' : 'd', W = innerWidth, H = innerHeight;
+  const cx = (a[L][0] + (b[L][0] - a[L][0]) * g) * W, cy = (a[L][1] + (b[L][1] - a[L][1]) * g) * H;
+  const rr = (a[L][2] + (b[L][2] - a[L][2]) * g) * (mobile ? W : H);
+  const flutua = Math.sin(tempo * 0.8) * 5;
+  const lon = a.lon + (b.lon - a.lon) * g + Math.sin(tempo * 0.22) * 4 + px * 22;
+  const lat = a.lat + (b.lat - a.lat) * g + Math.cos(tempo * 0.18) * 2 + py * 12;
+  const M = rotacao(lon, lat), Mc = colunas(M);
+
+  // Progresso de cada rota: as da abertura se desenham sozinhas, as outras com a rolagem
+  ROTAS.forEach(([, , e], k) => {
+    const ordem = ROTAS.filter((r, j) => r[2] === e && j < k).length;
+    prog[k] = e === 0 ? lim(intro - ordem * 0.35, 0, 1) : lim((s - (e - 0.72)) / 0.55 - ordem * 0.22, 0, 1);
+  });
+  const multi = suave(lim((s - 3.3) / 0.6, 0, 1));
+
+  if (pronto) {
+    gl.viewport(0, 0, tela.width, tela.height);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    const cen = [cx * dpr, (cy + flutua) * dpr], raio = rr * dpr;
+    gl.disable(gl.BLEND);
+    gl.useProgram(G.p); gl.bindVertexArray(G.vao);
+    gl.uniform2f(G.uRes, tela.width, tela.height); gl.uniform2f(G.uCentro, ...cen); gl.uniform1f(G.uRaio, raio);
+    gl.uniform1f(G.uTempo, tempo); gl.uniform1f(G.uMulti, multi); gl.uniformMatrix3fv(G.uRot, false, Mc);
+    gl.uniform3fv(G.uCorpo, mist(a.cCorpo, b.cCorpo, g)); gl.uniform3fv(G.uPonto, mist(a.cPonto, b.cPonto, g));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(R.p); gl.bindVertexArray(R.vao);
+    gl.uniform2f(R.uRes, tela.width, tela.height); gl.uniform2f(R.uCentro, ...cen); gl.uniform1f(R.uRaio, raio);
+    gl.uniform1f(R.uTempo, tempo); gl.uniform1f(R.uDpr, dpr * (mobile ? 0.8 : 1)); gl.uniform1f(R.uMulti, multi);
+    gl.uniformMatrix3fv(R.uRot, false, Mc); gl.uniform1fv(R.uProg, prog);
+    gl.uniform3fv(R.uRotaCor, mist(a.cRota, b.cRota, g));
+    gl.drawArrays(gl.POINTS, 0, nPontos);
+  }
+
+  // Cartões de valor recebido, presos ao destino de cada rota da etapa atual
+  let usados = 0;
+  const etapaAtual = Math.round(s);
+  ROTAS.forEach(([o, d, e, info], k) => {
+    if (!info || e !== etapaAtual || usados > 2 || mobile) return;
+    const v = aplica(M, vetor(C[d]));
+    const el = cartoes[usados++];
+    const op = lim((prog[k] - 0.9) * 10, 0, 1) * lim(v[2] * 4, 0, 1) * (1 - lim(Math.abs(s - e) * 3 - 0.6, 0, 1));
+    if (el.dataset.k != k) { el.dataset.k = k; el.innerHTML = `<i>${info[2]}</i><div><b>${info[1]}</b><small>recebido em ${info[0]}</small></div>`; }
+    const x = cx + rr * v[0], y = cy + flutua - rr * v[1];
+    el.style.opacity = op;
+    el.style.transform = `translate(${x + 16}px, ${y - 52 + (1 - op) * 10}px)`;
+  });
+  for (let n = usados; n < 3; n++) cartoes[n].style.opacity = 0;
+
+  // Faixa de câmbio em movimento contínuo
+  if (!larguraTicker) larguraTicker = ticker.scrollWidth / 2;
+  if (larguraTicker) ticker.style.transform = `translateX(${-((tempo * 40) % larguraTicker)}px)`;
+  if (!window.__gravando) requestAnimationFrame(laco);
+}
+laco();
+
+window.__quadrosProntos = () => pronto || falhou;
+window.__desenharEm = (posRolagem, tempoMs, cursorX, cursorY) => {
+  if (!window.__gravando) { escalaForcada = 2; ajustaTamanho(); }
+  window.__gravando = true; window.__tempo = tempoMs; document.body.classList.add('gravando');
+  scrollTo(0, posRolagem * innerHeight); alvo = atual = posRolagem;
+  if (cursorX !== undefined) { mx = cursorX / innerWidth - .5; my = cursorY / innerHeight - .5; }
+  laco();
+};
+</script>
+</body>
+</html>
