@@ -25,7 +25,7 @@ for tipo in ("CUDA",):  # OptiX falha na GTX 1660 (sem RT cores)
 for d in prefs.devices:
     d.use = d.type != "CPU"
 cena.cycles.device = "GPU"
-cena.cycles.samples = 48 if TESTE else 96
+cena.cycles.samples = 48 if TESTE else 64
 cena.cycles.use_denoising = True
 cena.cycles.max_bounces = 16
 cena.cycles.transmission_bounces = 16
@@ -69,20 +69,20 @@ def principled(nome, **kw):
         p.inputs[k].default_value = v
     return m, p
 
-if VARIANTE == "ambar":
-    corpo, _ = principled("ambar", **{"Base Color": (1.0, 0.28, 0.01, 1), "Transmission Weight": 0.55,
-        "Roughness": 0.12, "IOR": 1.52, "Coat Weight": 1.0, "Coat Roughness": 0.02,
-        "Subsurface Weight": 0.35, "Subsurface Radius": (1.0, 0.35, 0.1),
-        "Thin Film Thickness": 420.0, "Thin Film IOR": 1.33})
-    tinta = (0.98, 0.97, 0.95, 1)
-elif VARIANTE == "metal":
-    corpo, p = principled("metal", **{"Base Color": (0.035, 0.035, 0.04, 1), "Metallic": 1.0,
-        "Roughness": 0.26, "Anisotropic": 0.0, "Coat Weight": 1.0, "Coat Roughness": 0.04})
-    tinta = (0.85, 0.85, 0.86, 1)
-else:
-    corpo, _ = principled("gelo", **{"Base Color": (0.93, 0.96, 1.0, 1), "Transmission Weight": 1.0,
-        "Roughness": 0.42, "IOR": 1.46, "Coat Weight": 0.3, "Coat Roughness": 0.2})
-    tinta = (0.08, 0.09, 0.11, 1)
+# Todos metálicos de verdade: o brilho vem do reflexo das faixas de luz do estúdio
+if VARIANTE == "ambar":  # cobre anodizado polido
+    corpo, _ = principled("ambar", **{"Base Color": (0.98, 0.42, 0.12, 1), "Metallic": 1.0,
+        "Roughness": 0.14, "Coat Weight": 1.0, "Coat Roughness": 0.03, "Coat Tint": (1.0, 0.75, 0.55, 1),
+        "Thin Film Thickness": 300.0, "Thin Film IOR": 1.4})
+    tinta = (0.99, 0.96, 0.92, 1)
+elif VARIANTE == "metal":  # cromo negro espelhado
+    corpo, p = principled("metal", **{"Base Color": (0.06, 0.06, 0.07, 1), "Metallic": 1.0,
+        "Roughness": 0.12, "Coat Weight": 1.0, "Coat Roughness": 0.02})
+    tinta = (0.9, 0.9, 0.92, 1)
+else:  # titânio prata acetinado
+    corpo, _ = principled("gelo", **{"Base Color": (0.86, 0.89, 0.94, 1), "Metallic": 1.0,
+        "Roughness": 0.22, "Coat Weight": 0.6, "Coat Roughness": 0.05})
+    tinta = (0.1, 0.11, 0.13, 1)
 
 ouro, _ = principled("ouro", **{"Base Color": (1.0, 0.74, 0.36, 1), "Metallic": 1.0, "Roughness": 0.22})
 tinta_m, _ = principled("tinta", **{"Base Color": tinta, "Roughness": 0.45})
@@ -157,6 +157,30 @@ mira.track_axis = "TRACK_NEGATIVE_Z"; mira.up_axis = "UP_Y"
 luz("faixa_dir", (8, 0, 4), (0, 62, 0), 0.6, 900, (1, 0.93, 0.85), "RECTANGLE", 12)
 luz("faixa_esq", (-8, -1, 3), (0, -65, 0), 0.5, 500, (0.85, 0.92, 1.0), "RECTANGLE", 12)
 luz("contra", (0, -6, -4), (120, 0, 0), 8, 700, (1, 0.6, 0.3) if VARIANTE == "ambar" else (0.8, 0.85, 1))
+
+# Softboxes de estúdio que só aparecem nos reflexos (invisíveis para a câmera).
+# Ao girar, o cartão "varre" essas faixas e o brilho corre pela superfície, como em comercial.
+def softbox(nome, loc, escala, forca, cor=(1, 1, 1)):
+    bpy.ops.mesh.primitive_plane_add(size=1, location=loc)
+    o = bpy.context.object; o.name = nome; o.scale = escala
+    m = bpy.data.materials.new(nome); m.use_nodes = True
+    n = m.node_tree.nodes; n.clear()
+    em = n.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (*cor, 1); em.inputs["Strength"].default_value = forca
+    out = n.new("ShaderNodeOutputMaterial"); m.node_tree.links.new(em.outputs[0], out.inputs[0])
+    o.data.materials.append(m)
+    o.visible_camera = False; o.visible_shadow = False
+    alvo = o.constraints.new("TRACK_TO"); alvo.target = cartao; alvo.track_axis = "TRACK_Z"; alvo.up_axis = "UP_Y"
+    return o
+
+# Anel completo de 14 faixas em volta do cartão: em qualquer ângulo da volta há reflexo.
+for k in range(14):
+    r = math.radians(k * 360 / 14 + 8)
+    larga = k % 3 == 0
+    softbox(f"faixa{k}", (math.sin(r) * 15, 1.0 + (k % 2) * 1.5, math.cos(r) * 15), (2.4 if larga else 0.7, 26, 1),
+            3.5 if larga else 8, (1, 0.96, 0.9) if k % 2 else (0.92, 0.95, 1))
+softbox("teto", (0, 15, 2), (26, 26, 1), 1.6)
+softbox("chao", (0, -15, 2), (26, 26, 1), 0.35, (1, 0.88, 0.75))
+bg.inputs["Strength"].default_value = 0.35  # meio-termo: contraste de metal sem ficar preto
 
 # ---------- Câmera ----------
 cam_d = bpy.data.cameras.new("cam"); cam_d.lens = 85

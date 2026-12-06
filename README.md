@@ -4,7 +4,7 @@ São 10 sites conceito, cada um com um estilo de design diferente. Todos foram f
 
 | # | Site | Estilo | Status |
 |---|---|---|---|
-| 02 | [Órbita: cartão de crédito](02-cartao-3d/) | Produto premium que gira com a rolagem: vidro, metal e gelo | ✅ |
+| 02 | [Órbita: cartão de crédito](02-cartao-3d/) | Cartão de metal (cobre, cromo negro e titânio) que gira com a rolagem, 192 quadros por material e rolagem fluida | ✅ |
 
 ## Como funciona
 1. **Modelagem e render por código:** um script Python gera a cena no Blender (modelo, materiais PBR, luz de estúdio e câmera) e renderiza a sequência na GPU.

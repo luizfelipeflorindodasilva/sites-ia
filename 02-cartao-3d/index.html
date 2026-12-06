@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Órbita — o cartão feito para ir longe</title>
-<meta name="description" content="Órbita: cartão de crédito em vidro âmbar, metal grafite e gelo fosco. Projeto conceito de site com render 3D realista.">
+<meta name="description" content="Órbita: cartão de crédito em cobre polido, cromo negro e titânio. Projeto conceito de site com render 3D realista.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
@@ -81,26 +81,26 @@
 
   <section class="direita" id="materiais">
     <div class="texto aparece">
-      <div class="rotulo">01 · Vidro âmbar</div>
+      <div class="rotulo">01 · Cobre polido</div>
       <h2>Feito para ir a lugares <i>novos</i>.</h2>
-      <p>Policarbonato translúcido com reflexo âmbar. Cada cartão capta a luz de um jeito diferente.</p>
+      <p>Cobre anodizado e polido à mão. Cada cartão devolve a luz de um jeito diferente.</p>
     </div>
   </section>
 
   <section>
     <div class="texto aparece">
-      <div class="rotulo">02 · Metal grafite</div>
+      <div class="rotulo">02 · Cromo negro</div>
       <h2>Pesa o que <i>vale</i>.</h2>
-      <p>18 gramas de aço com acabamento em verniz. Feito para durar mais do que a sua próxima viagem.</p>
+      <p>18 gramas de aço com cromo negro espelhado. Feito para durar mais do que a sua próxima viagem.</p>
       <div class="numeros"><div><strong>0%</strong><span>IOF no exterior</span></div><div><strong>2,5×</strong><span>pontos por real</span></div></div>
     </div>
   </section>
 
   <section class="direita" id="beneficios">
     <div class="texto aparece">
-      <div class="rotulo">03 · Gelo fosco</div>
+      <div class="rotulo">03 · Titânio</div>
       <h2>A diferença está no <i>detalhe</i>.</h2>
-      <p>Acabamento fosco que some na mão. Sem número impresso, sem tarja: os seus dados ficam só no app.</p>
+      <p>Titânio acetinado, leve na mão e frio ao toque. Sem número impresso, sem tarja: os seus dados ficam só no app.</p>
     </div>
   </section>
 
@@ -118,8 +118,8 @@
 <div class="dica">role para girar ↓</div>
 
 <script>
-// Sequências renderizadas no Blender (Cycles): 96 quadros por material, uma volta completa.
-const N = 96;
+// Sequências renderizadas no Blender (Cycles): 192 quadros por material, uma volta completa.
+const N = 192;
 const MATERIAIS = ['ambar', 'metal', 'gelo'];
 const quadros = {};
 let carregados = 0;
@@ -140,15 +140,18 @@ function carregar(mat, i) {
   MATERIAIS.forEach(m => quadros[m] = new Array(N));
   await Promise.all(MATERIAIS.map(m => carregar(m, 0)));
   aviso.classList.add('fim');
-  for (let i = 1; i < N; i++) await Promise.all(MATERIAIS.map(m => carregar(m, i)));
+  // Ordem progressiva: primeiro 1 a cada 16 quadros, depois preenche os buracos (a animação já fica fluida cedo)
+  const ordem = [], visto = new Set([0]);
+  for (const passo of [16, 8, 4, 2, 1]) for (let i = 0; i < N; i += passo) if (!visto.has(i)) { visto.add(i); ordem.push(i); }
+  for (let k = 0; k < ordem.length; k += 4) await Promise.all(ordem.slice(k, k + 4).flatMap(i => MATERIAIS.map(m => carregar(m, i))));
 })();
 
 // Linha do tempo por seção: [material, quadro inicial, quadro final, posição X em vw, cor de fundo]
 const roteiro = [
-  { mat: 'ambar', de: 0,  ate: 48, x: 22,  fundo: [243, 227, 211] },
-  { mat: 'ambar', de: 48, ate: 96, x: -22, fundo: [241, 233, 226] },
-  { mat: 'metal', de: 0,  ate: 96, x: 22,  fundo: [231, 231, 228] },
-  { mat: 'gelo',  de: 0,  ate: 96, x: -22, fundo: [228, 235, 244] },
+  { mat: 'ambar', de: 0,  ate: 96, x: 22,  fundo: [243, 227, 211] },
+  { mat: 'ambar', de: 96, ate: 192, x: -22, fundo: [241, 233, 226] },
+  { mat: 'metal', de: 0,  ate: 192, x: 22,  fundo: [231, 231, 228] },
+  { mat: 'gelo',  de: 0,  ate: 192, x: -22, fundo: [228, 235, 244] },
   { mat: 'metal', de: 0,  ate: 0,  x: 0,   fundo: [243, 227, 211] },
 ];
 
@@ -173,15 +176,25 @@ function quadroMaisProximo(mat, idx) {
   }
   return null;
 }
+// Mistura os dois quadros vizinhos pela fração: o giro fica contínuo, sem degraus
 function desenha(mat, idx, alfa) {
-  const img = quadroMaisProximo(mat, Math.round(idx) % N);
+  const base = Math.floor(idx), frac = idx - base;
+  const img = quadroMaisProximo(mat, ((base % N) + N) % N);
   if (!img) return;
   ctx.globalAlpha = alfa;
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const prox = quadros[mat][(base + 1) % N];
+  if (frac > 0.02 && prox && prox.complete && prox.naturalWidth) {
+    ctx.globalAlpha = alfa * frac;
+    ctx.drawImage(prox, 0, 0, canvas.width, canvas.height);
+  }
 }
+let ultimo = performance.now();
 
 function laco() {
-  atual += (alvo - atual) * 0.1;
+  const agora = performance.now(), dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
+  // Amortecimento por tempo real: igual em 60, 120 ou 144 Hz
+  atual = window.__gravando ? atual : atual + (alvo - atual) * (1 - Math.exp(-dt * 6.5));
   const s = Math.max(0, Math.min(atual, roteiro.length - 1));
   const i = Math.min(Math.floor(s), roteiro.length - 2);
   const f = s - i;

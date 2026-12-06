@@ -14,7 +14,7 @@ def legenda(txt, a, b, f=0.35):
             f"boxborderw=22:x=(w-tw)/2:y=h-150:alpha='{alfa}':enable='between(t,{a},{b})'")
 
 filtro = ",".join(legenda(*l) for l in leg) + ",format=yuv420p"
-cmd = ["ffmpeg", "-v", "error", "-y", "-framerate", "30", "-i", os.path.join(quadros, "f_%05d.jpg"),
+cmd = ["ffmpeg", "-v", "error", "-y", "-framerate", "60", "-i", os.path.join(quadros, "f_%05d.jpg"),
        "-vf", filtro, "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-threads", "12", "-profile:v", "high", "-movflags", "+faststart", saida]
 subprocess.run(cmd, check=True)
 shutil.copy(os.path.join(quadros, f"f_{int(q_capa):05d}.jpg"), capa)

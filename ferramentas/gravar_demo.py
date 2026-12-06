@@ -1,4 +1,4 @@
-"""Grava o vídeo de demonstração de um site quadro a quadro (1920x1080, 30 qps), sem engasgos.
+"""Grava o vídeo de demonstração de um site quadro a quadro (1920x1080, 60 qps), sem engasgos.
 
 Uso: python gravar_demo.py <url> <pasta_saida> <roteiro.json>
 O roteiro é uma lista de [posição_de_rolagem, segundos_para_chegar, segundos_parado].
@@ -8,7 +8,7 @@ import json, os, sys, math
 from playwright.sync_api import sync_playwright
 
 URL, SAIDA, ROTEIRO = sys.argv[1], sys.argv[2], sys.argv[3]
-QPS = 30
+QPS = 60
 os.makedirs(SAIDA, exist_ok=True)
 passos = json.load(open(ROTEIRO, encoding="utf-8"))
 
