@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Íris — a inteligência por trás do olhar</title>
+<meta name="description" content="Íris: visão computacional que enxerga na luz visível, no infravermelho e no ultravioleta. Projeto conceito de site com render 3D realista.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #0b1230; --soft: rgba(11,18,48,.55); --acento: #1f45ff; --fundo: #e4eafc; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scrollbar-width: none; }
+  body { font-family: Manrope, system-ui, sans-serif; color: var(--ink); background: var(--fundo); overflow-x: hidden; cursor: crosshair; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .palco { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+  .luz { position: absolute; inset: 0; background:
+      radial-gradient(55% 55% at 50% 50%, rgba(255,255,255,.9) 0%, transparent 70%),
+      radial-gradient(90% 60% at 50% 120%, var(--brilho, rgba(60,100,255,.25)) 0%, transparent 70%); }
+  .grade { position: absolute; inset: 0; opacity: .35;
+      background-image: linear-gradient(rgba(11,18,48,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(11,18,48,.06) 1px, transparent 1px);
+      background-size: 64px 64px; mask-image: radial-gradient(60% 60% at 50% 50%, #000 20%, transparent 75%); }
+  .olho { position: absolute; left: 50%; top: 50%; width: min(78vh, 50vw); aspect-ratio: 1; transform: translate(-50%, -50%); will-change: left, transform; }
+  .olho canvas { width: 100%; height: 100%; display: block; }
+  /* Mira (HUD) ao redor do olho */
+  .hud { position: absolute; inset: -6%; }
+  .hud svg { width: 100%; height: 100%; overflow: visible; }
+  .gira { transform-origin: 50% 50%; animation: gira 40s linear infinite; }
+  .gira2 { transform-origin: 50% 50%; animation: gira 70s linear infinite reverse; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  .leitura { position: absolute; font-size: 11px; letter-spacing: .08em; color: var(--soft); white-space: nowrap; }
+  .leitura b { color: var(--ink); font-weight: 500; }
+  .l1 { left: 100%; top: 18%; } .l2 { right: 100%; bottom: 20%; text-align: right; }
+  /* Olho de lado: as duas leituras vão para o lado de dentro da tela, sem corte */
+  .hud.esq .l2 { right: auto; left: 100%; text-align: left; }
+  .hud.dir .l1 { left: auto; right: 100%; text-align: right; }
+  .ponto { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--acento); margin-right: 8px; animation: pisca 1.6s infinite; }
+  @keyframes pisca { 50% { opacity: .2; } }
+  header { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 22px 4vw; }
+  .marca { font-weight: 800; font-size: 18px; letter-spacing: -.02em; display: flex; align-items: center; gap: 10px; }
+  .marca svg { width: 22px; height: 22px; }
+  nav a { color: var(--ink); text-decoration: none; font-size: 13px; margin-left: 26px; opacity: .7; font-weight: 500; }
+  .botao { background: var(--ink); color: #eef2ff !important; opacity: 1 !important; padding: 10px 18px; border-radius: 99px; }
+  main { position: relative; z-index: 2; }
+  section { min-height: 100vh; display: flex; align-items: center; padding: 0 6vw; position: relative; }
+  .hero { justify-content: space-between; align-items: center; }
+  .gigante { font-size: clamp(64px, 10.5vw, 190px); font-weight: 300; letter-spacing: -.055em; line-height: .9; }
+  .gigante.dir { text-align: right; }
+  .gigante em { font-style: normal; font-weight: 800; color: var(--acento); }
+  .sob { position: absolute; left: 6vw; bottom: 9vh; max-width: 330px; }
+  .sob h3 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+  .sob p { margin-top: 10px; font-size: 14px; }
+  .cartoes { position: absolute; right: 6vw; bottom: 9vh; display: flex; gap: 12px; }
+  .cartao { background: rgba(255,255,255,.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.8); border-radius: 16px; padding: 14px 16px; min-width: 150px; box-shadow: 0 10px 30px rgba(11,18,48,.06); }
+  .cartao strong { display: block; font-size: 26px; font-weight: 700; letter-spacing: -.03em; }
+  .cartao span { font-size: 11px; color: var(--soft); }
+  .texto { max-width: 470px; }
+  .direita { justify-content: flex-end; }
+  .rotulo { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--soft); margin-bottom: 18px; display: flex; align-items: center; }
+  h2 { font-size: clamp(40px, 4.6vw, 74px); font-weight: 300; letter-spacing: -.045em; line-height: .98; }
+  h2 em { font-style: normal; font-weight: 800; color: var(--acento); }
+  p { margin-top: 20px; font-size: 16.5px; line-height: 1.6; color: rgba(11,18,48,.66); }
+  .lista { margin-top: 26px; display: grid; gap: 10px; }
+  .lista div { display: flex; justify-content: space-between; border-top: 1px solid rgba(11,18,48,.12); padding-top: 10px; font-size: 13px; }
+  .lista div span:last-child { font-family: "JetBrains Mono", monospace; color: var(--ink); }
+  .final { flex-direction: column; justify-content: flex-end; text-align: center; padding-bottom: 11vh; }
+  .final .texto { max-width: 680px; }
+  .final a.botao { display: inline-block; margin-top: 28px; text-decoration: none; padding: 16px 30px; font-size: 15px; font-weight: 700; }
+  .barra { position: fixed; left: 4vw; bottom: 26px; z-index: 5; display: flex; gap: 8px; }
+  .barra i { width: 26px; height: 2px; background: var(--ink); opacity: .15; transition: opacity .3s; }
+  .barra i.ativo { opacity: .9; }
+  .dica { position: fixed; right: 4vw; bottom: 22px; z-index: 5; font-size: 11px; color: var(--soft); letter-spacing: .12em; }
+  .carregando { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: var(--fundo); transition: opacity .6s; font-size: 11px; letter-spacing: .3em; color: var(--soft); }
+  .carregando.fim { opacity: 0; pointer-events: none; }
+  .aparece { opacity: 0; transform: translateY(36px); transition: opacity .9s ease, transform .9s ease; }
+  .aparece.visivel { opacity: 1; transform: none; }
+  /* Gravação do vídeo: animações passam a seguir o relógio do vídeo, não o real */
+  .gravando .gira, .gravando .gira2, .gravando .ponto { animation: none; }
+  .gravando .aparece { transition: none; opacity: 1; transform: none; }
+  .cursor { position: fixed; z-index: 8; width: 22px; height: 22px; left: 0; top: 0; pointer-events: none; display: none; }
+  @media (max-width: 1100px) {
+    nav a:not(.botao) { display: none; }
+    .olho { width: min(92vw, 620px); top: 34%; }
+    .hud .leitura { display: none; }
+    .barra { display: none; }
+    .dica { right: 0; left: 0; text-align: center; bottom: 16px; }
+    .hero .gigante.dir { margin-bottom: 4vh; }
+    .hero { flex-direction: column; justify-content: space-between; padding-top: 12vh; padding-bottom: 6vh; }
+    .gigante { font-size: 22vw; }
+    .sob, .cartoes { display: none; }
+    section, .direita { justify-content: center; align-items: flex-end; padding-bottom: 9vh; }
+    .final { padding-bottom: 7vh; }
+  }
+</style>
+</head>
+<body>
+<div class="carregando mono" id="carregando">CALIBRANDO 0%</div>
+<div class="palco">
+  <div class="luz" id="luz"></div>
+  <div class="grade"></div>
+  <div class="olho" id="olho">
+    <div class="hud">
+      <svg viewBox="0 0 100 100">
+        <g class="gira"><circle cx="50" cy="50" r="49" fill="none" stroke="rgba(11,18,48,.18)" stroke-width=".15" stroke-dasharray=".4 1.6"/></g>
+        <g class="gira2"><circle cx="50" cy="50" r="46.5" fill="none" stroke="rgba(11,18,48,.12)" stroke-width=".12"/>
+          <path d="M50 2.5v3M50 94.5v3M2.5 50h3M94.5 50h3" stroke="rgba(11,18,48,.45)" stroke-width=".25"/></g>
+        <path id="arco" fill="none" stroke="var(--acento)" stroke-width=".35" stroke-linecap="round"/>
+      </svg>
+      <div class="leitura mono l1"><span class="ponto"></span>RASTREANDO<br>X <b id="lx">+0,00</b> · Y <b id="ly">+0,00</b></div>
+      <div class="leitura mono l2">MODO <b id="lm">LUZ VISÍVEL</b><br>LATÊNCIA <b id="ll">11 ms</b></div>
+    </div>
+    <canvas id="tela" width="900" height="900"></canvas>
+  </div>
+</div>
+<svg class="cursor" id="cursor" viewBox="0 0 24 24"><path d="M3 2l7 19 2.6-7.6L20 11z" fill="#0b1230" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+<header>
+  <div class="marca"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="#0b1230" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="#1f45ff"/></svg>íris</div>
+  <nav><a href="#modos">Modos de visão</a><a href="#numeros">Precisão</a><a class="botao" href="#final">Agendar demo</a></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="gigante aparece">Íris<em>.</em></div>
+    <div class="gigante dir aparece">Visão</div>
+    <div class="sob aparece">
+      <h3>A inteligência por trás do olhar.</h3>
+      <p>Visão computacional que acompanha, entende e antecipa o que acontece na frente da câmera.</p>
+    </div>
+    <div class="cartoes aparece">
+      <div class="cartao"><strong>99,2%</strong><span>precisão de detecção</span></div>
+      <div class="cartao"><strong>11 ms</strong><span>do quadro à decisão</span></div>
+    </div>
+  </section>
+
+  <section class="direita" id="modos">
+    <div class="texto aparece">
+      <div class="rotulo"><span class="ponto"></span>01 · Luz visível</div>
+      <h2>Ela <em>olha</em> para onde você olha.</h2>
+      <p>Mexa o mouse: o olho acompanha. É o mesmo rastreamento que a Íris faz com pessoas, peças e veículos, em tempo real.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="texto aparece">
+      <div class="rotulo"><span class="ponto"></span>02 · Infravermelho</div>
+      <h2>Enxerga onde <em>não há luz</em>.</h2>
+      <p>O sensor térmico vê calor através da fumaça e da escuridão. Portarias, fábricas e estradas continuam vigiadas às três da manhã.</p>
+      <div class="lista"><div><span>Alcance noturno</span><span>120 m</span></div><div><span>Faixa térmica</span><span>−20 a 550 °C</span></div></div>
+    </div>
+  </section>
+
+  <section class="direita" id="numeros">
+    <div class="texto aparece">
+      <div class="rotulo"><span class="ponto"></span>03 · Ultravioleta</div>
+      <h2>Mostra o que o olho <em>não vê</em>.</h2>
+      <p>Microfissuras, resíduos e falsificações aparecem no ultravioleta. A Íris inspeciona cada peça da linha sem parar a produção.</p>
+      <div class="lista"><div><span>Peças por minuto</span><span>1.800</span></div><div><span>Menor defeito</span><span>0,04 mm</span></div></div>
+    </div>
+  </section>
+
+  <section class="final" id="final">
+    <div class="texto aparece">
+      <div class="rotulo" style="justify-content:center">Três espectros · um só olhar</div>
+      <h2>Dê <em>olhos</em> ao seu produto.</h2>
+      <p>Conecte qualquer câmera à Íris e tenha o primeiro modelo treinado em uma semana.</p>
+      <a class="botao" href="#">Agendar uma demonstração</a>
+    </div>
+  </section>
+</main>
+
+<div class="barra"><i class="ativo"></i><i></i><i></i><i></i><i></i></div>
+<div class="dica mono" id="dica">mexa o mouse · role a página</div>
+
+<script>
+// Grade de olhares renderizada no Blender (Cycles): 9 x 7 direções por modo de visão.
+const COLS = 9, LINS = 7;
+const MODOS = ['visivel', 'infra', 'ultra'];
+const NOMES = { visivel: 'LUZ VISÍVEL', infra: 'INFRAVERMELHO', ultra: 'ULTRAVIOLETA' };
+const quadros = {};
+let carregados = 0;
+const total = (COLS * LINS + 1) * MODOS.length;
+const bases = {};
+const aviso = document.getElementById('carregando');
+
+function carregar(modo, l, c) {
+  return new Promise(ok => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = img.onerror = () => { carregados++; aviso.textContent = 'CALIBRANDO ' + Math.round(carregados / total * 100) + '%'; ok(); };
+    img.src = `quadros/${modo}/c_${l}_${c}.webp`;
+    quadros[modo][l][c] = img;
+  });
+}
+(async () => {
+  MODOS.forEach(m => quadros[m] = Array.from({ length: LINS }, () => new Array(COLS)));
+  const cl = (LINS - 1) / 2, cc = (COLS - 1) / 2;
+  // Primeiro o olhar central e os vizinhos do modo visível; depois do centro para as bordas
+  const ordem = [];
+  for (let l = 0; l < LINS; l++) for (let c = 0; c < COLS; c++) ordem.push([l, c]);
+  ordem.sort((a, b) => Math.hypot(a[0] - cl, a[1] - cc) - Math.hypot(b[0] - cl, b[1] - cc));
+  // A pelagem não se mexe: uma imagem completa por modo + só o recorte do globo para cada olhar
+  const base = m => new Promise(ok => { const i = new Image(); i.onload = i.onerror = () => { carregados++; ok(); }; i.src = `quadros/${m}/base.webp`; bases[m] = i; });
+  await Promise.all([base('visivel'), carregar('visivel', cl, cc)]);
+  base('infra'); base('ultra');
+  aviso.classList.add('fim');
+  for (const m of MODOS) for (let k = 0; k < ordem.length; k += 6)
+    await Promise.all(ordem.slice(k, k + 6).filter(([l, c]) => !quadros[m][l][c]).map(([l, c]) => carregar(m, l, c)));
+})();
+
+// Linha do tempo por seção: modo, posição X (vw), cor de fundo e brilho de baixo
+const roteiro = [
+  { modo: 'visivel', x: 0,   fundo: [228, 234, 252], brilho: '60,100,255', acento: '#1f45ff' },
+  { modo: 'visivel', x: -20, fundo: [226, 233, 252], brilho: '60,100,255', acento: '#1f45ff' },
+  { modo: 'infra',   x: 20,  fundo: [252, 233, 224], brilho: '255,110,50', acento: '#e2491a' },
+  { modo: 'ultra',   x: -20, fundo: [236, 229, 252], brilho: '140,70,255', acento: '#6a2cf0' },
+  { modo: 'visivel', x: 0,   fundo: [228, 234, 252], brilho: '60,100,255', acento: '#1f45ff' },
+];
+
+const tela = document.getElementById('tela');
+const ctx = tela.getContext('2d');
+const olhoEl = document.getElementById('olho');
+const luz = document.getElementById('luz');
+const arco = document.getElementById('arco');
+const lx = document.getElementById('lx'), ly = document.getElementById('ly'), lm = document.getElementById('lm'), ll = document.getElementById('ll');
+const marcas = [...document.querySelectorAll('.barra i')];
+const giros = [...document.querySelectorAll('.gira, .gira2')], pontos = [...document.querySelectorAll('.ponto')];
+const hudEl = document.querySelector('.hud');
+if (matchMedia('(pointer: coarse)').matches) document.getElementById('dica').textContent = 'toque e arraste · role a página';
+const cursorEl = document.getElementById('cursor');
+// Telas auxiliares para a mistura bilinear (4 olhares vizinhos)
+const aux = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
+const RC = 400, OFS = 250;   // recorte de 400 px no centro da imagem de 900 px
+const linhaA = aux(RC), linhaB = aux(RC), miolo = aux(RC), saidas = { visivel: aux(900), infra: aux(900), ultra: aux(900) };
+// Máscara de borda suave: o recorte se funde com a base sem emenda
+const mascara = aux(RC); { const m = mascara.getContext('2d'); const g = m.createRadialGradient(200, 200, 168, 200, 200, 199);
+  g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); m.fillStyle = g; m.fillRect(0, 0, RC, RC); }
+
+let alvo = 0, atual = 0;
+addEventListener('scroll', () => { alvo = scrollY / innerHeight; }, { passive: true });
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('visivel')), { threshold: .3 });
+document.querySelectorAll('.aparece').forEach(el => io.observe(el));
+
+// Mouse (ou toque) define para onde o olho olha
+let mx = innerWidth / 2, my = innerHeight / 2, ultimoMov = -1e9;
+addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; ultimoMov = performance.now(); }, { passive: true });
+addEventListener('touchmove', e => { const t = e.touches[0]; mx = t.clientX; my = t.clientY; ultimoMov = performance.now(); }, { passive: true });
+let gx = 0, gy = 0;       // olhar atual (-1..1)
+let ociosoAlvo = [0, 0], proxSacada = 0;
+
+const suave = t => t * t * (3 - 2 * t);
+const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+const ok = i => i && i.complete && i.naturalWidth;
+
+function quadro(modo, l, c) {
+  const g = quadros[modo]; if (!g) return null;
+  if (ok(g[l][c])) return g[l][c];
+  // ainda carregando: usa o vizinho pronto mais próximo
+  let melhor = null, dm = 1e9;
+  for (let a = 0; a < LINS; a++) for (let b = 0; b < COLS; b++) if (ok(g[a][b])) {
+    const d = Math.hypot(a - l, b - c); if (d < dm) { dm = d; melhor = g[a][b]; }
+  }
+  return melhor;
+}
+function pinta(dest, img, alfa) {
+  const x = dest.getContext('2d'); if (!img) return;
+  x.globalAlpha = alfa; x.drawImage(img, 0, 0, RC, RC);
+}
+// Mistura bilinear dos 4 olhares mais próximos: o movimento fica contínuo
+function compoe(modo, u, v) {
+  const c0 = Math.floor(u), l0 = Math.floor(v), fu = u - c0, fv = v - l0;
+  const c1 = Math.min(c0 + 1, COLS - 1), l1 = Math.min(l0 + 1, LINS - 1);
+  for (const [dest, l] of [[linhaA, l0], [linhaB, l1]]) {
+    dest.getContext('2d').clearRect(0, 0, RC, RC);
+    pinta(dest, quadro(modo, l, c0), 1);
+    if (fu > 0.01) pinta(dest, quadro(modo, l, c1), fu);
+  }
+  const mx2 = miolo.getContext('2d');
+  mx2.globalCompositeOperation = 'source-over'; mx2.globalAlpha = 1; mx2.clearRect(0, 0, RC, RC);
+  mx2.drawImage(linhaA, 0, 0);
+  if (fv > 0.01) { mx2.globalAlpha = fv; mx2.drawImage(linhaB, 0, 0); mx2.globalAlpha = 1; }
+  mx2.globalCompositeOperation = 'destination-in'; mx2.drawImage(mascara, 0, 0);
+  mx2.globalCompositeOperation = 'source-over';
+  const s = saidas[modo], sx = s.getContext('2d');
+  sx.clearRect(0, 0, 900, 900);
+  if (ok(bases[modo])) sx.drawImage(bases[modo], 0, 0, 900, 900);
+  else if (ok(bases.visivel)) sx.drawImage(bases.visivel, 0, 0, 900, 900);
+  sx.drawImage(miolo, OFS, OFS);
+  return s;
+}
+const fmt = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2).replace('.', ',');
+
+let ultimo = performance.now();
+function laco() {
+  const agora = window.__tempo ?? performance.now();
+  const dt = window.__gravando ? 1 / 60 : Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
+  if (!window.__gravando) atual += (alvo - atual) * (1 - Math.exp(-dt * 6.5));
+  const s = lim(atual, 0, roteiro.length - 1);
+  const i = Math.min(Math.floor(s), roteiro.length - 2), f = s - i;
+  const a = roteiro[i], b = roteiro[i + 1];
+  const mobile = innerWidth < 1100;
+  const g = suave(lim((f - 0.5) / 0.5, 0, 1));
+
+  // Onde está o olho na tela
+  const x = mobile ? 0 : a.x + (b.x - a.x) * g;
+  const sobe = mobile ? 0 : suave(lim(s - 3, 0, 1));
+  const flutua = Math.sin(agora / 1100) * 5;
+  olhoEl.style.left = `calc(50% + ${x}vw)`;
+  hudEl.classList.toggle('esq', x < -6); hudEl.classList.toggle('dir', x > 6);
+  olhoEl.style.transform = `translate(-50%, calc(-50% + ${flutua - sobe * innerHeight * 0.16}px)) scale(${mobile ? 1 : 1 - sobe * 0.28})`;
+
+  // Para onde olhar: o mouse; parado há mais de 2,5 s, o olho passeia sozinho (sacadas)
+  const r = olhoEl.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let tx, ty;
+  if (agora - ultimoMov < 2500 || window.__gravando) {
+    tx = lim((mx - cx) / (innerWidth * 0.42), -1, 1);
+    ty = lim((my - cy) / (innerHeight * 0.45), -1, 1);
+  } else {
+    if (agora > proxSacada) { ociosoAlvo = [(Math.random() * 2 - 1) * 0.7, (Math.random() * 2 - 1) * 0.5]; proxSacada = agora + 900 + Math.random() * 1600; }
+    [tx, ty] = ociosoAlvo;
+  }
+  const k = 1 - Math.exp(-dt * 9);   // olho é rápido, mas sem tranco
+  gx += (tx - gx) * k; gy += (ty - gy) * k;
+  const u = (gx + 1) / 2 * (COLS - 1), v = (gy + 1) / 2 * (LINS - 1);
+
+  // Troca de modo no fim da seção, com mistura suave entre os espectros
+  const troca = a.modo !== b.modo ? suave(lim((f - 0.75) / 0.25, 0, 1)) : 0;
+  ctx.clearRect(0, 0, 900, 900);
+  ctx.globalAlpha = 1; ctx.drawImage(compoe(a.modo, u, v), 0, 0);
+  if (troca > 0) { ctx.globalAlpha = troca; ctx.drawImage(compoe(b.modo, u, v), 0, 0); ctx.globalAlpha = 1; }
+
+  // Cores do ambiente acompanham o espectro
+  const cor = a.fundo.map((c, n) => Math.round(c + (b.fundo[n] - c) * (a.modo !== b.modo ? troca : g)));
+  document.body.style.background = `rgb(${cor})`;
+  const ativo = troca > 0.5 ? b : a;
+  luz.style.setProperty('--brilho', `rgba(${ativo.brilho},.28)`);
+  document.documentElement.style.setProperty('--acento', ativo.acento);
+  lm.textContent = NOMES[ativo.modo];
+
+  // HUD: arco que aponta para onde o olho está olhando + leitura das coordenadas
+  const ang = Math.atan2(gy, gx), forca = Math.min(1, Math.hypot(gx, gy));
+  const abre = 0.25 + forca * 0.5, R = 44;
+  const p1 = [50 + R * Math.cos(ang - abre), 50 + R * Math.sin(ang - abre)], p2 = [50 + R * Math.cos(ang + abre), 50 + R * Math.sin(ang + abre)];
+  arco.setAttribute('d', `M${p1[0].toFixed(2)} ${p1[1].toFixed(2)} A${R} ${R} 0 0 1 ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`);
+  arco.style.opacity = 0.25 + forca * 0.75;
+  lx.textContent = fmt(gx); ly.textContent = fmt(-gy);
+  if (Math.floor(agora / 700) !== laco.t) { laco.t = Math.floor(agora / 700); ll.textContent = (9 + Math.floor(Math.random() * 5)) + ' ms'; }
+
+  marcas.forEach((m, n) => m.classList.toggle('ativo', n === Math.round(s)));
+  if (window.__gravando) {
+    giros.forEach((el, n) => el.style.transform = `rotate(${(n ? -1 : 1) * agora / (n ? 70000 : 40000) * 360}deg)`);
+    const pis = 0.6 + 0.4 * Math.cos(agora / 1600 * 2 * Math.PI);
+    pontos.forEach(el => el.style.opacity = pis);
+  }
+  if (!window.__gravando) requestAnimationFrame(laco);
+}
+laco();
+
+// Modo de gravação do vídeo: rolagem e tempo controlados quadro a quadro, com um cursor visível
+window.__quadrosProntos = () => carregados >= total;
+window.__desenharEm = (posRolagem, tempoMs, cursorX, cursorY) => {
+  window.__gravando = true; window.__tempo = tempoMs; document.body.classList.add('gravando');
+  scrollTo(0, posRolagem * innerHeight); alvo = atual = posRolagem;
+  if (cursorX !== undefined) {
+    mx = cursorX; my = cursorY;
+    cursorEl.style.display = 'block'; cursorEl.style.transform = `translate(${mx - 3}px, ${my - 2}px)`;
+  }
+  laco();
+};
+</script>
+</body>
+</html>

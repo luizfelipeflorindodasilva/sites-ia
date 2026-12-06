@@ -1,14 +1,18 @@
-﻿# Projeto pausado (05/12/2026)
+﻿# Andamento (retomado em 06/12/2026)
 
-O usuário pausou todos os projetos por tempo indeterminado.
+O usuário pediu para retomar: fazer todos os sites no nível do Órbita e postar um de cada tema (o post de cada um só sai com OK).
 
-**Onde parou**
-- **Site 2 (Órbita):** pronto e publicado no Netlify (https://orbita-cartao-3d.netlify.app) e no GitHub.
-  - O vídeo de demonstração e o rascunho do post estão em `D:\linkedin-carreira\posts\`.
-  - O post **ainda não foi publicado no LinkedIn**. Falta o login e o anexo do vídeo, de preferência pelo Chrome.
-- **Sites 1, 3 a 10:** não começaram.
+**Onde está**
+- **Site 2 (Órbita):** pronto. Publicado no Netlify, no GitHub e no LinkedIn em 06/12.
+- **Site 7 (Íris, olho de IA):** em andamento.
+  - Script: `07-olho-ia/blender/olho.py`, com 3 modos × 63 olhares.
+  - O site, o roteiro e as legendas do vídeo estão prontos.
+- **Próximos da fila:** 6, 9, 4 e 5 (só código), depois 1, 3, 8 e 10.
 
 **Como retomar**
 1. Leia `PLANO.md`, a seção "Entrega de cada site".
-2. Próximo da fila: site 7 (olho de IA).
-   - Use o processo do site 2: script do Blender, `ferramentas/prints.py`, `gravar_demo.py` e `montar_demo.py`.
+2. Siga o processo do site 2 e do site 7:
+   - script do Blender;
+   - `ferramentas/prints.py`;
+   - `gravar_demo.py`, que agora aceita um cursor animado;
+   - `montar_demo.py`.
