@@ -1,7 +1,7 @@
 [
   ["Nexo · conceito de site de nanomedicina", 0.3, 3.4],
-  ["16 mil partículas renderizadas no Blender (Cycles)", 3.8, 8.6],
-  ["A rolagem monta cápsula, célula, DNA e anel", 9.0, 14.4],
-  ["241 quadros com mistura suave entre eles", 14.8, 19.2],
+  ["16 mil contas de vidro renderizadas no Blender", 3.8, 8.6],
+  ["Cápsula, célula, DNA e anel, cada um com sua paleta", 9.0, 14.4],
+  ["Tudo em tempo real na GPU, a 60 qps até no celular", 14.8, 19.2],
   ["Feito com IA (Claude) num PC com GTX 1660", 19.6, 23.8]
 ]
