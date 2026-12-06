@@ -5,7 +5,7 @@ São 10 sites conceito, cada um com um estilo de design diferente. Todos foram f
 | # | Site | Estilo | Status |
 |---|---|---|---|
 | 02 | [Órbita: cartão de crédito](02-cartao-3d/) | Cartão de metal (cobre, cromo negro e titânio) que gira com a rolagem, 192 quadros por material e rolagem fluida | ✅ |
-| 07 | [Íris: IA de visão](07-olho-ia/) | Olho com pelagem e lente de câmera que segue o mouse (63 direções de olhar com mistura bilinear) e troca de espectro com a rolagem: visível, infravermelho e ultravioleta | ✅ |
+| 07 | [Íris: IA de visão](07-olho-ia/) | Olho com pelagem e lente de câmera que segue o mouse (221 direções de olhar com mistura bilinear) e troca de espectro com a rolagem: visível, infravermelho e ultravioleta | ✅ |
 
 ## Como funciona
 1. **Modelagem e render por código:** um script Python gera a cena no Blender (modelo, materiais PBR, luz de estúdio e câmera) e renderiza a sequência na GPU.
