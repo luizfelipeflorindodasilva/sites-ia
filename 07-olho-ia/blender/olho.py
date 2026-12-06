@@ -7,8 +7,8 @@ args = sys.argv[sys.argv.index("--") + 1:]
 MODO = args[0]
 SAIDA = args[1]
 EXTRA = args[2] if len(args) > 2 else ""
-TESTE = EXTRA in ("teste", "um")
-COLS, LINS = 9, 7          # olhar horizontal x vertical
+TESTE = EXTRA == "teste"
+COLS, LINS = 17, 13          # olhar horizontal x vertical
 YAW, PITCH = 26.0, 18.0    # graus máximos
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -22,7 +22,7 @@ prefs.get_devices()
 for d in prefs.devices:
     d.use = d.type != "CPU"
 cena.cycles.device = "GPU"
-cena.cycles.samples = 40 if TESTE else 64
+cena.cycles.samples = 40 if TESTE else 48
 cena.cycles.use_denoising = True
 cena.cycles.max_bounces = 12
 cena.cycles.transmission_bounces = 12
@@ -33,14 +33,20 @@ cena.cycles.caustics_refractive = False
 cena.render.film_transparent = True
 cena.render.threads_mode = "FIXED"
 cena.render.threads = 4
-tam = 640 if TESTE else 1000
+tam = 640 if TESTE else 900
 cena.render.resolution_x = tam
 cena.render.resolution_y = tam
 cena.view_settings.view_transform = "AgX"
 cena.view_settings.look = "AgX - Medium High Contrast"
 cena.render.image_settings.file_format = "WEBP"
 cena.render.image_settings.color_mode = "RGBA"
-cena.render.image_settings.quality = 88
+cena.render.image_settings.quality = 78
+# Só o recorte central (400 px) muda entre os olhares: renderiza apenas ele
+if not TESTE:
+    cena.render.use_border = True
+    cena.render.use_crop_to_border = True
+    cena.render.border_min_x = cena.render.border_min_y = 250 / 900
+    cena.render.border_max_x = cena.render.border_max_y = 650 / 900
 
 # ---------- Paletas por modo de visão ----------
 PAL = {
@@ -307,13 +313,13 @@ cena.camera = cam
 os.makedirs(SAIDA, exist_ok=True)
 lista = [(c, l) for l in range(LINS) for c in range(COLS)]
 if EXTRA == "um":
-    lista = [(COLS // 2, LINS // 2), (COLS - 1, 0)]
+    lista = [(COLS // 2, LINS // 2)]
 elif TESTE:
     lista = [(0, LINS // 2), (COLS // 2, LINS // 2), (COLS - 1, 0)]
 for c, l in lista:
     gx = c / (COLS - 1) * 2 - 1   # -1 esquerda ... 1 direita (da tela)
     gy = l / (LINS - 1) * 2 - 1   # -1 cima ... 1 baixo
     pivo.rotation_euler = (math.radians(gy * PITCH), 0, math.radians(gx * YAW))
-    cena.render.filepath = os.path.join(SAIDA, f"o_{l}_{c}.webp")
+    cena.render.filepath = os.path.join(SAIDA, f"c_{l}_{c}.webp")
     bpy.ops.render.render(write_still=True)
     print("feito", l, c, flush=True)

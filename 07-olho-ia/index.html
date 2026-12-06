@@ -172,8 +172,8 @@
 <div class="dica mono" id="dica">mexa o mouse · role a página</div>
 
 <script>
-// Grade de olhares renderizada no Blender (Cycles): 9 x 7 direções por modo de visão.
-const COLS = 9, LINS = 7;
+// Grade de olhares renderizada no Blender (Cycles): 17 x 13 direções por modo de visão (passo de ~3°).
+const COLS = 17, LINS = 13;
 const MODOS = ['visivel', 'infra', 'ultra'];
 const NOMES = { visivel: 'LUZ VISÍVEL', infra: 'INFRAVERMELHO', ultra: 'ULTRAVIOLETA' };
 const quadros = {};
@@ -197,14 +197,16 @@ function carregar(modo, l, c) {
   // Primeiro o olhar central e os vizinhos do modo visível; depois do centro para as bordas
   const ordem = [];
   for (let l = 0; l < LINS; l++) for (let c = 0; c < COLS; c++) ordem.push([l, c]);
-  ordem.sort((a, b) => Math.hypot(a[0] - cl, a[1] - cc) - Math.hypot(b[0] - cl, b[1] - cc));
+  // Primeiro a grade espaçada (de 2 em 2), do centro para fora; depois os intermediários
+  const grossa = ([l, c]) => (l % 2 === 0 && c % 2 === 0) ? 0 : 1;
+  ordem.sort((a, b) => grossa(a) - grossa(b) || Math.hypot(a[0] - cl, a[1] - cc) - Math.hypot(b[0] - cl, b[1] - cc));
   // A pelagem não se mexe: uma imagem completa por modo + só o recorte do globo para cada olhar
   const base = m => new Promise(ok => { const i = new Image(); i.onload = i.onerror = () => { carregados++; ok(); }; i.src = `quadros/${m}/base.webp`; bases[m] = i; });
   await Promise.all([base('visivel'), carregar('visivel', cl, cc)]);
   base('infra'); base('ultra');
   aviso.classList.add('fim');
-  for (const m of MODOS) for (let k = 0; k < ordem.length; k += 6)
-    await Promise.all(ordem.slice(k, k + 6).filter(([l, c]) => !quadros[m][l][c]).map(([l, c]) => carregar(m, l, c)));
+  for (const m of MODOS) for (let k = 0; k < ordem.length; k += 8)
+    await Promise.all(ordem.slice(k, k + 8).filter(([l, c]) => !quadros[m][l][c]).map(([l, c]) => carregar(m, l, c)));
 })();
 
 // Linha do tempo por seção: modo, posição X (vw), cor de fundo e brilho de baixo
@@ -319,7 +321,7 @@ function laco() {
     if (agora > proxSacada) { ociosoAlvo = [(Math.random() * 2 - 1) * 0.7, (Math.random() * 2 - 1) * 0.5]; proxSacada = agora + 900 + Math.random() * 1600; }
     [tx, ty] = ociosoAlvo;
   }
-  const k = 1 - Math.exp(-dt * 9);   // olho é rápido, mas sem tranco
+  const k = 1 - Math.exp(-dt * 7);   // olho é rápido, mas sem tranco
   gx += (tx - gx) * k; gy += (ty - gy) * k;
   const u = (gx + 1) / 2 * (COLS - 1), v = (gy + 1) / 2 * (LINS - 1);
 
