@@ -5,8 +5,7 @@ O usuário pediu para retomar: fazer todos os sites no nível do Órbita e posta
 **Onde está**
 - **Site 2 (Órbita):** pronto. Publicado no Netlify, no GitHub e no LinkedIn em 06/12.
 - **Site 7 (Íris, olho de IA):** pronto. Publicado no Netlify, no GitHub e no LinkedIn em 06/12, com uma grade de 17×13 olhares.
-  - Script: `07-olho-ia/blender/olho.py`, com 3 modos × 63 olhares.
-  - O site, o roteiro e as legendas do vídeo estão prontos.
+  - Script: `07-olho-ia/blender/olho.py`, com 3 modos × 221 olhares (render só do recorte do globo).
 - **Próximos da fila:** 6, 9, 4 e 5 (só código), depois 1, 3, 8 e 10.
 
 **Como retomar**
