@@ -325,7 +325,9 @@ const marcas = [...document.querySelectorAll('.barra i')];
 const contador = document.getElementById('contador');
 const heroTextos = [...document.querySelectorAll('.hero > *')];
 let alvo = 0, atual = 0;
-addEventListener('scroll', () => { alvo = scrollY / innerHeight; }, { passive: true });
+// A forma troca por seção: ao passar de 40% da seção seguinte, a transformação toca inteira
+// (com a roda do mouse a página parava no meio da troca e a forma ficava "misturada").
+addEventListener('scroll', () => { alvo = Math.min(roteiro.length - 1, Math.floor(scrollY / innerHeight + 0.6)); }, { passive: true });
 const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('visivel')), { threshold: .3 });
 document.querySelectorAll('.aparece').forEach(el => io.observe(el));
 let mx = 0, my = 0, px = 0, py = 0;
@@ -340,7 +342,7 @@ let ultimo = performance.now();
 function laco() {
   const agora = window.__tempo ?? performance.now();
   const dt = window.__gravando ? 1 / 60 : Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
-  if (!window.__gravando) atual += (alvo - atual) * (1 - Math.exp(-dt * 6.5));
+  if (!window.__gravando) { const passo = (alvo - atual) * (1 - Math.exp(-dt * 5)); atual += Math.max(-dt * 1.4, Math.min(dt * 1.4, passo)); }
   const s = lim(atual, 0, roteiro.length - 1);
   const i = Math.min(Math.floor(s), roteiro.length - 2), f = s - i;
   const a = roteiro[i], b = roteiro[i + 1];
