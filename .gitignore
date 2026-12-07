@@ -8,3 +8,7 @@ node_modules/
 **/critica/*.jpg
 dist/
 **/blender/zoom.jpg
+06-particulas/clipes/quadros/
+04-estudio-esfera/blender/quadros/
+04-estudio-esfera/blender/teste/
+04-estudio-esfera/blender/log*.txt

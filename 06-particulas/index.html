@@ -16,6 +16,9 @@
   .halo { position: absolute; width: 62vw; height: 44vw; left: 50%; top: 52%; transform: translate(-50%, -50%); border-radius: 50%;
     background: radial-gradient(closest-side, rgba(14,143,134,.42), rgba(14,143,134,.12) 55%, transparent 75%); filter: blur(30px); will-change: transform, left; }
   #nuvem { position: absolute; left: 50%; top: 50%; width: min(86vw, 1500px); aspect-ratio: 1400 / 800; transform: translate(-50%, -50%); will-change: transform, left; }
+  .leve .halo { filter: none; }   /* o desfoque em tela cheia pesa sem placa de vídeo; o gradiente já é suave */
+  #nuvem.pre > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity .35s; }
+  #nuvem.pre .some { opacity: 0; }
   .marca-gigante { position: absolute; right: 4vw; top: 9vh; font-family: Unbounded, sans-serif; font-weight: 800; font-size: clamp(80px, 13vw, 240px); letter-spacing: -.04em; line-height: .8; will-change: opacity, transform; }
   .seta { position: absolute; left: 4vw; top: 50%; width: clamp(48px, 5vw, 86px); transform: translateY(-50%); will-change: opacity; }
   header { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 20px 4vw; font-size: 12px; }
@@ -133,11 +136,21 @@
 // Nexo em tempo real: 16 mil contas de vidro calculadas na GPU (WebGL2) a cada quadro.
 // A conta é um sprite renderizado no Blender (Cycles): R = luz difusa, G = brilho, A = máscara.
 // Cápsula (0) -> célula (1) -> DNA (2) -> anel (3) -> cápsula (4), cada etapa com sua paleta.
-const tela = document.getElementById('nuvem');
-const gl = tela.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+let tela = document.getElementById('nuvem');
+// Modo pré-renderizado (padrão fora do Safari): o 3D é gravado do próprio WebGL e toca como "GIF":
+// imagem de cada etapa + vídeo transparente na troca. Roda em qualquer computador, com ou sem placa de vídeo.
+// ?live força o WebGL em tempo real (usado para gravar os clipes e no Safari, que não toca WebM com transparência).
+const PRE = !/[?&]live/.test(location.search) && (() => {
+  const safari = /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
+  return !safari && document.createElement('video').canPlayType('video/webm; codecs="vp09.00.10.08"') !== '';
+})();
+if (PRE) document.documentElement.classList.add('leve');
+if (PRE) { const d = document.createElement('div'); d.id = 'nuvem'; d.className = 'pre'; tela.replaceWith(d); tela = d; }
+const gl = PRE ? null : tela.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
 const aviso = document.getElementById('carregando');
 const mobile = matchMedia('(max-width: 1100px)').matches || matchMedia('(pointer: coarse)').matches;
-const N = mobile ? 9000 : 16000;
+const N = +new URLSearchParams(location.search).get('n') || (mobile ? 9000 : 16000);
+const TAM_N = Math.pow(16000 / N, 0.4);   // com menos partículas, cada uma fica um pouco maior
 document.getElementById('contador').textContent = N.toLocaleString('pt-BR') + ' partículas';
 
 // ---------- Formas (mesma matemática do script do Blender) ----------
@@ -247,7 +260,7 @@ void main() {
   c = mix(c, uFundo, vNevoa);
   saida = vec4(c * t.a, t.a);
 }`;
-let pronto = false, falhou = !gl;
+let pronto = false, falhou = !gl && !PRE;
 let prog, U = {}, locA, locB, kAtual = -1, bufFormas;
 if (gl) {
   const sh = (tipo, src) => { const o = gl.createShader(tipo); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; };
@@ -256,7 +269,7 @@ if (gl) {
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw gl.getProgramInfoLog(prog);
   } catch (e) { console.error(e); falhou = true; }
 }
-if (!falhou) {
+if (!falhou && gl) {
   gl.useProgram(prog);
   ['uT', 'uTempo', 'uPix', 'uMV', 'uP', 'uPalA', 'uPalB', 'uConta', 'uFundo'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
@@ -282,6 +295,51 @@ if (!falhou) {
   };
   img.src = 'conta.png';
 }
+// ---------- Modo pré-renderizado ----------
+const PASTA = mobile ? 'v/m/' : 'v/';
+let estadoPre = 0, tocando = null;
+const estaticas = [], trans = [];
+if (PRE) {
+  const a = document.createElement('img'), b = document.createElement('img');
+  a.alt = b.alt = ''; b.className = 'some'; tela.append(a, b);
+  for (let k = 0; k < 5; k++) { const im = new Image(); im.src = PASTA + 'e' + k + '.webp'; estaticas.push(im); }
+  for (let k = 0; k < 4; k++) {
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+    v.className = 'some'; v.src = PASTA + 'T' + k + '.webm';
+    v.pronto = false; v.addEventListener('canplaythrough', () => { v.pronto = true; });
+    tela.append(v); trans.push(v);
+  }
+  var fotoA = a, fotoB = b;
+  estaticas[0].decode().catch(() => {}).then(() => { fotoA.src = estaticas[0].src; pronto = true; aviso.classList.add('fim'); });
+}
+function trocaFoto(k) {                       // troca a imagem com uma mistura curta
+  fotoB.src = estaticas[k].src;
+  fotoB.classList.remove('some'); fotoA.classList.add('some');
+  [fotoA, fotoB] = [fotoB, fotoA];
+}
+const instantaneo = (el, ver) => { el.style.transition = 'none'; el.classList.toggle('some', !ver); void el.offsetWidth; el.style.transition = ''; };
+function controlaPre(alvoEtapa) {
+  if (tocando) {
+    if (tocando.ended || tocando.currentTime >= tocando.duration - 0.03) {
+      // o último quadro do vídeo é igual à imagem da etapa nova, que já estava pronta por baixo
+      instantaneo(fotoB, true); instantaneo(tocando, false); tocando.pause(); tocando = null;
+      [fotoA, fotoB] = [fotoB, fotoA];
+    }
+    return;
+  }
+  if (alvoEtapa === estadoPre) return;
+  const v = trans[estadoPre];
+  if (alvoEtapa === estadoPre + 1 && v && v.pronto) {
+    estadoPre++; tocando = v;
+    fotoB.src = estaticas[estadoPre].src;     // escondida até o fim do vídeo
+    v.currentTime = 0; v.play().catch(() => {});
+    const mostra = () => { if (tocando === v) { instantaneo(v, true); instantaneo(fotoA, false); } };
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(mostra); else v.addEventListener('playing', mostra, { once: true });
+  } else {                                    // subindo, pulando etapas ou vídeo ainda baixando: mistura as imagens
+    estadoPre = alvoEtapa; trocaFoto(estadoPre);
+  }
+}
 if (falhou) { tela.outerHTML = '<img id="nuvem" src="poster.webp" alt="">'; aviso.classList.add('fim'); }
 function ligaFormas(k) {
   const b = (k + 1) % 4;
@@ -305,7 +363,7 @@ const PROJ = perspectiva(FOVY, 1400 / 800, 5, 20);
 
 let escalaForcada = 0;
 function ajustaTamanho() {
-  if (falhou) return;
+  if (falhou || PRE) return;
   const dpr = escalaForcada || Math.min(devicePixelRatio || 1, 2);
   const w = Math.round(tela.clientWidth * dpr), h = Math.round(tela.clientHeight * dpr);
   if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
@@ -343,7 +401,8 @@ function laco() {
   const agora = window.__tempo ?? performance.now();
   const dt = window.__gravando ? 1 / 60 : Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
   if (!window.__gravando) { const passo = (alvo - atual) * (1 - Math.exp(-dt * 5)); atual += Math.max(-dt * 1.4, Math.min(dt * 1.4, passo)); }
-  const s = lim(atual, 0, roteiro.length - 1);
+  const fx = window.__fixo;   // gravação dos clipes pré-renderizados: etapa e balanço fixos, sem relógio
+  const s = fx ? fx.s : lim(atual, 0, roteiro.length - 1);
   const i = Math.min(Math.floor(s), roteiro.length - 2), f = s - i;
   const a = roteiro[i], b = roteiro[i + 1];
   const g = suave(lim((f - 0.15) / 0.7, 0, 1));
@@ -351,18 +410,19 @@ function laco() {
   const tempo = agora / 1000;
   const fundo = a.fundo.map((c, n) => (c + (b.fundo[n] - c) * g) / 255);
 
-  if (pronto) {
+  if (pronto && PRE) controlaPre(lim(alvo, 0, 4));
+  else if (pronto) {
     if (kAtual !== i) ligaFormas(i);
     gl.viewport(0, 0, tela.width, tela.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     // Giro de 90° por etapa (como no Blender), mais uma deriva lenta e a inclinação pelo mouse
-    const giro = s * Math.PI / 2 + tempo * 0.12 + py * 0.55;
-    const balanco = 10 * Math.PI / 180 * Math.sin(s * 60 / 38) + px * 0.8;
+    const giro = s * Math.PI / 2 + (fx ? fx.osc : tempo * 0.12 + py * 0.55);
+    const balanco = 10 * Math.PI / 180 * Math.sin(s * 60 / 38) + (fx ? fx.osc2 : px * 0.8);
     gl.uniformMatrix4fv(U.uMV, false, mult(VISTA, mult(rotY(balanco), rotX(giro))));
     gl.uniformMatrix4fv(U.uP, false, PROJ);
-    gl.uniform1f(U.uT, f); gl.uniform1f(U.uTempo, tempo);
+    gl.uniform1f(U.uT, f); gl.uniform1f(U.uTempo, fx ? 0 : tempo);
     const focal = tela.height / (2 * Math.tan(FOVY / 2));
-    gl.uniform1f(U.uPix, focal * (mobile ? 0.062 : 0.05));
+    gl.uniform1f(U.uPix, focal * (mobile ? 0.062 : 0.05) * (window.__fixo ? TAM_N : 1));
     gl.uniform3fv(U.uFundo, fundo);
     gl.drawArrays(gl.POINTS, 0, N);
   }
@@ -372,7 +432,7 @@ function laco() {
   const sobe = mobile ? 0 : suave(lim(s - 3, 0, 1)) * innerHeight * 0.17;
   const flutua = Math.sin(agora / 1300) * 6;
   tela.style.left = halo.style.left = `calc(50% + ${x}vw)`;
-  tela.style.transform = `translate(calc(-50% + ${px * -24}px), calc(-50% + ${py * -16 + flutua - sobe}px)) scale(${esc})`;
+  tela.style.transform = `translate(calc(-50% + ${px * -24}px), calc(-50% + ${py * -16 + flutua - sobe}px)) scale(${esc * (PRE ? 1 + 0.012 * Math.sin(agora / 1700) : 1)})${PRE ? ` rotate(${Math.sin(agora / 2900) * 1.4}deg)` : ''}`;
   halo.style.transform = `translate(calc(-50% + ${px * 30}px), calc(-50% + ${py * 20 - sobe}px)) scale(${esc})`;
   const h = misturaCor(halos[i], halos[i + 1], g).map(v => Math.round(v * 255)).join(',');
   halo.style.background = `radial-gradient(closest-side, rgba(${h},.40), rgba(${h},.11) 55%, transparent 75%)`;
