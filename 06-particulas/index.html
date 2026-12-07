@@ -16,7 +16,7 @@
   /* o vídeo já traz o fundo; a máscara funde as bordas com a cor da página */
   #nuvem { position: absolute; left: 50%; top: 50%; width: min(104vh, 66vw); aspect-ratio: 1; transform: translate(-50%, -50%);
     -webkit-mask-image: radial-gradient(closest-side, #000 60%, transparent 99%); mask-image: radial-gradient(closest-side, #000 60%, transparent 99%);
-    will-change: transform, left; }
+    will-change: transform; }
   #nuvem > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
   #nuvem > .ver { opacity: 1; }
   #nuvem > .funde { transition: opacity .22s linear; }
@@ -145,21 +145,23 @@ const FUNDOS = [[0, 22, 19], [26, 0, 2], [0, 6, 42], [31, 10, 0], [1, 9, 13]];
 const ACENTOS = ['#46e3cf', '#ff8a70', '#a896ff', '#ffc24a', '#46e3cf'];
 const roteiro = [{ x: 0, y: 0 }, { x: -21, y: 0 }, { x: 21, y: 0 }, { x: -21, y: 0 }, { x: 0, y: -15 }];   // posição da forma (x em vw, y em vh)
 
-function cria(nome, laco) {
+function cria(nome) {
   const v = document.createElement('video');
   v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
-  v.loop = laco; v.preload = 'auto'; v.src = PASTA + nome + '.mp4';
+  v.preload = 'none'; v.src = PASTA + nome + '.mp4';
   nuvem.append(v); return v;
 }
 // imagem leve do primeiro quadro: aparece na hora, enquanto o vídeo baixa
 const capa = new Image(); capa.alt = ''; capa.className = 'ver'; capa.src = PASTA + 'capa.webp'; nuvem.append(capa);
 capa.decode().then(() => aviso.classList.add('fim'), () => {});
-const L = [0, 1, 2, 3, 4].map(k => cria('L' + k, true));
-const T = [0, 1, 2, 3].map(k => cria('T' + k, false));
-const R = [0, 1, 2, 3].map(k => cria('R' + k, false));
+// Nada usa o loop nativo do navegador: ele congela uns 60 ms a cada volta. Cada laço tem duas cópias que se
+// revezam, e cada clipe engata no seguinte no último quadro, já parado no quadro 0 e pronto para tocar.
+const L = [0, 1, 2, 3, 4].map(k => [cria('L' + k), cria('L' + k)]);
+const T = [0, 1, 2, 3].map(k => cria('T' + k));
+const R = [0, 1, 2, 3].map(k => cria('R' + k));
 // carrega primeiro o que vem logo depois (laço inicial e a primeira transição), o resto em seguida
-[...L, ...T, ...R].forEach(v => { v.preload = 'none'; });
-const fila = [L[0], T[0], L[1], T[1], R[0], L[2], T[2], R[1], L[3], T[3], R[2], L[4], R[3]];
+const fila = [L[0][0], L[0][1], T[0], L[1][0], T[1], R[0], L[2][0], T[2], R[1], L[3][0], T[3], R[2], L[4][0], R[3],
+  L[1][1], L[2][1], L[3][1], L[4][1]];
 (function baixa(i) {
   if (i >= fila.length) return;
   const v = fila[i]; v.preload = 'auto'; v.load();
@@ -168,8 +170,8 @@ const fila = [L[0], T[0], L[1], T[1], R[0], L[2], T[2], R[1], L[3], T[3], R[2], 
 })(0);
 
 let visivel = null;
-function mostra(v, funde) {
-  // aparece por cima assim que o primeiro quadro novo estiver na tela; o anterior some em seguida
+function mostra(v, funde, quente) {
+  // aparece por cima assim que o primeiro quadro novo estiver na tela; o anterior some e volta ao quadro 0
   const antigo = visivel; visivel = v;
   v.classList.toggle('funde', !!funde);
   const troca = () => {
@@ -177,37 +179,93 @@ function mostra(v, funde) {
     v.classList.add('ver'); v.style.zIndex = 2;
     if (antigo && antigo !== v) {
       antigo.style.zIndex = 1;
-      setTimeout(() => { if (visivel !== antigo) { antigo.classList.remove('ver'); antigo.pause(); } }, funde ? 240 : 40);
+      setTimeout(() => {
+        if (visivel === antigo) return;
+        antigo.classList.remove('ver'); organiza();   // volta ao quadro 0: fica armado ou pausa
+      }, funde ? 240 : 40);
     }
   };
-  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(troca); else v.addEventListener('playing', troca, { once: true });
+  // emenda: o clipe novo já está parado no quadro 0 (decodificado), então entra por cima na hora
+  if (!funde && v.readyState >= 2 && v.currentTime < 0.001) troca();
+  else if (v.requestVideoFrameCallback) {
+    // o decodificador acorda aos trancos: a transição toca escondida até exibir 4 quadros seguidos sem atraso
+    // (se já estava armado, o primeiro quadro basta; no máximo 8 quadros de espera)
+    let bons = 0, antes = 0, vezes = 0;
+    const espera = (agora) => {
+      if (visivel !== v) return;
+      bons = antes && agora - antes < 26 * Math.max(1, v.playbackRate) ? bons + 1 : 0; antes = agora;
+      if (!funde || quente || bons >= 4 || ++vezes >= 8) troca(); else v.requestVideoFrameCallback(espera);
+    };
+    v.requestVideoFrameCallback(espera);
+  } else v.addEventListener('playing', troca, { once: true });
 }
 
-let estado = 0, alvo = 0, tocando = null, direcao = 0, iniciado = false;
-function tocaLaco(k, funde) {
-  const v = L[k]; v.currentTime = 0; v.playbackRate = 1; v.play().catch(() => {}); mostra(v, funde); tocando = null;
+const QUADRO = 1 / 60;
+let estado = 0, alvo = 0, tocando = null, direcao = 0, iniciado = false, atual = null, engatado = false;
+function toca(v, funde, ritmo) {
+  if (v.currentTime > 0.001) v.currentTime = 0;
+  v.playbackRate = ritmo;
+  const quente = !v.paused;                // estava armado em velocidade zero: decodificador acordado
+  atual = v; engatado = false; mostra(v, funde, quente); if (v.paused) v.play().catch(() => {}); vigia(v);
+}
+// a cada quadro exibido: perto do fim, já dispara o próximo clipe para emendar sem buraco
+function vigia(v) {
+  if (!v.requestVideoFrameCallback) return;
+  v.requestVideoFrameCallback((agora, m) => {
+    if (v !== atual || engatado) return;
+    if (v.duration && v.duration - m.mediaTime <= 1.5 * QUADRO * v.playbackRate) { engatado = true; seguinte(); return; }
+    vigia(v);
+  });
+}
+// O navegador desliga o decodificador de um vídeo pausado depois de alguns segundos, e religar trava a tela
+// por ~100 ms. Por isso os próximos clipes possíveis ficam "tocando" em velocidade zero, parados no quadro 0.
+const todos = [...L.flat(), ...T, ...R];
+function candidatos() {
+  const e = tocando ? estado + direcao : estado, c = [...L[e]];
+  if (tocando) c.push(direcao > 0 ? T[e] : R[e - 1]);
+  else c.push(T[e], R[e - 1]);
+  return c.filter(Boolean);
+}
+function organiza() {
+  const c = candidatos();
+  for (const v of todos) {
+    if (v === atual || v.classList.contains('ver')) continue;
+    if (c.includes(v)) {
+      if (v.readyState < 2) continue;
+      if (v.currentTime > 0.001) v.currentTime = 0;
+      v.playbackRate = 0; if (v.paused) v.play().catch(() => {});
+    } else if (!v.paused) { v.pause(); v.currentTime = 0; }
+  }
+}
+function tocaLaco(k) {
+  const [a, b] = L[k];
+  toca(atual === a ? b : a, false, 1);
+}
+function tocaTransicao(funde) {
+  const v = direcao > 0 ? T[estado] : R[estado - 1];
+  if (v.readyState < 3) return false;      // ainda baixando: tenta de novo no próximo quadro
+  tocando = v;
+  toca(v, funde, Math.abs(alvo - estado) > 1 ? 2 : 1);   // 2x pula quadros por igual, sem tranco
+  return true;
+}
+function seguinte() {
+  if (atual === tocando) {                 // fim de uma transição: a forma chegou à etapa seguinte
+    estado += direcao; tocando = null;
+    if (alvo !== estado) { direcao = alvo > estado ? 1 : -1; if (tocaTransicao(false)) return; }
+  }
+  tocaLaco(estado);                        // a transição termina exatamente no quadro 0 do laço
 }
 function proximo() {
-  if (tocando) return;
-  if (alvo === estado) return;
+  if (tocando || alvo === estado || !iniciado) return;
   direcao = alvo > estado ? 1 : -1;
-  const v = direcao > 0 ? T[estado] : R[estado - 1];
-  if (v.readyState < 3) return;            // ainda baixando: tenta de novo no próximo quadro
-  tocando = v;
-  v.currentTime = 0; v.playbackRate = Math.abs(alvo - estado) > 1 ? 1.8 : 1.15;
-  v.play().catch(() => {});
-  mostra(v, true);                         // do laço (em qualquer fase) para a transição: mistura curta
+  tocaTransicao(true);                     // do laço (em qualquer fase) para a transição: mistura curta
 }
-T.concat(R).forEach(v => v.addEventListener('ended', () => {
-  if (v !== tocando) return;
-  estado += direcao; tocando = null;
-  if (alvo !== estado) { proximo(); if (tocando) return; }
-  tocaLaco(estado, false);                 // a transição termina exatamente no quadro 0 do laço
-}));
+// reserva, caso o navegador não avise quadro a quadro
+[...L.flat(), ...T, ...R].forEach(v => v.addEventListener('ended', () => { if (v === atual && !engatado) { engatado = true; seguinte(); } }));
 
-L[0].addEventListener('loadeddata', () => {
+L[0][0].addEventListener('loadeddata', () => {
   if (iniciado) return; iniciado = true;
-  tocaLaco(0, false); aviso.classList.add('fim');
+  toca(L[0][0], false, 1); aviso.classList.add('fim');
   setTimeout(() => capa.remove(), 600);
 }, { once: true });
 setTimeout(() => aviso.classList.add('fim'), 4000);
@@ -226,10 +284,11 @@ const suave = t => t * t * (3 - 2 * t);
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
 const raiz = document.documentElement.style;
 
-let ultimo = performance.now();
+let ultimo = performance.now(), organizado = 0, corAtual = '', acentoAtual = '';
 function laco() {
   const agora = performance.now(), dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
   proximo();
+  if (agora - organizado > 400) { organizado = agora; if (iniciado) organiza(); }
   // posição contínua da história: etapa atual + progresso da transição que está tocando
   let s = estado;
   if (tocando && tocando.duration) {
@@ -238,14 +297,16 @@ function laco() {
   }
   const i = Math.min(Math.floor(s), 3), f = s - i;
   const fundo = FUNDOS[i].map((c, n) => Math.round(c + (FUNDOS[i + 1][n] - c) * f));
-  document.body.style.background = `rgb(${fundo})`;
-  raiz.setProperty('--acento', ACENTOS[Math.round(s)]);
+  const cor = `rgb(${fundo})`, acento = ACENTOS[Math.round(s)];
+  if (cor !== corAtual) { corAtual = cor; document.body.style.background = cor; }
+  if (acento !== acentoAtual) { acentoAtual = acento; raiz.setProperty('--acento', acento); }
   const k = 1 - Math.exp(-dt * 4); px += (mx - px) * k; py += (my - py) * k;
   const larga = !estreito.matches;
   const x = larga ? roteiro[i].x + (roteiro[i + 1].x - roteiro[i].x) * suave(f) : 0;
   const y = larga ? roteiro[i].y + (roteiro[i + 1].y - roteiro[i].y) * suave(f) : 0;
-  nuvem.style.left = `calc(50% + ${x}vw)`; nuvem.style.top = larga ? `calc(50% + ${y}vh)` : '';
-  nuvem.style.transform = `translate(calc(-50% + ${px * -22}px), calc(-50% + ${py * -14 + Math.sin(agora / 1400) * 5}px))`;
+  // só transform (sem left/top): a página não precisa recalcular o layout a cada quadro
+  const tx = x * innerWidth / 100 + px * -22, ty = y * innerHeight / 100 + py * -14 + Math.sin(agora / 1400) * 5;
+  nuvem.style.transform = `translate(calc(-50% + ${tx.toFixed(1)}px), calc(-50% + ${ty.toFixed(1)}px))`;
   const abertura = 1 - suave(lim(s / 0.6, 0, 1));
   gigante.style.opacity = abertura; gigante.style.transform = `translateY(${(1 - abertura) * -40}px)`;
   seta.style.opacity = abertura; contador.style.opacity = 0.4 + 0.6 * abertura;
