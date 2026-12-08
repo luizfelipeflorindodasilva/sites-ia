@@ -267,11 +267,24 @@ void main() {
 let gl = null;
 try { gl = tela.getContext('webgl2', { antialias: false, alpha: false, depth: false, premultipliedAlpha: true, preserveDrawingBuffer: gravando, powerPreference: 'high-performance' }); } catch (e) { gl = null; }
 let falhou = !gl;
+// ?diag: caixa com o que o navegador oferece e por que o 3D caiu na imagem fixa (para depurar em outros PCs)
+const diag = /[?&]diag/.test(location.search) ? { motivo: falhou ? 'navegador sem WebGL2' : '-' } : null;
+if (diag) {
+  const c = document.createElement('canvas');
+  diag.webgl1 = !!(c.getContext('webgl') || c.getContext('experimental-webgl'));
+  diag.renderer = (() => { const g = gl || document.createElement('canvas').getContext('webgl'); if (!g) return '-';
+    const i = g.getExtension('WEBGL_debug_renderer_info'); return i ? g.getParameter(i.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER); })();
+  const caixa = document.createElement('pre');
+  Object.assign(caixa.style, { position: 'fixed', left: '8px', top: '70px', zIndex: 20, background: 'rgba(0,0,0,.8)', color: '#7f7', font: '12px monospace', padding: '10px', maxWidth: '46vw', whiteSpace: 'pre-wrap', pointerEvents: 'none' });
+  addEventListener('DOMContentLoaded', () => document.body.append(caixa));
+  setInterval(() => { caixa.textContent = Object.entries(diag).map(([k, v]) => k + ': ' + v).join(String.fromCharCode(10)) + String.fromCharCode(10) + 'navegador: ' + navigator.userAgent; }, 500);
+}
 // sem cor de ponto flutuante (comum no Linux), a cena é desenhada já com a AgX aplicada, em 8 bits
 const hdr = !falhou && !!gl.getExtension('EXT_color_buffer_float');
 // 3D desenhado pelo processador (sem placa de vídeo liberada): versão leve
 const leve = !falhou && (() => { const i = gl.getExtension('WEBGL_debug_renderer_info');
   const r = i ? gl.getParameter(i.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(r || ''); })();
+if (diag && gl) Object.assign(diag, { webgl2: 'sim', cor_float: hdr ? 'sim' : 'não', versao_leve: leve ? 'sim' : 'não', max_amostras: gl.getParameter(gl.MAX_SAMPLES) });
 let pFundo, pCamada, pLasca, pNucleo, vaoL, vaoN, nL = 0, nN = 0, texAmb = null, pronto = false;
 function programa(vs, fs, attrs = []) {
   const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -289,7 +302,7 @@ if (!falhou) try {
   pCamada = programa(VS_TELA, hdr ? FS_CAMADA : FS_CAMADA.replace('cor = c.a > 1e-4 ? vec4(agx(c.rgb / c.a) * c.a, c.a) : vec4(0);', 'cor = c;'));
   pLasca = programa(VS_LASCA, ldr(FS_LASCA, 'saida = vec4(a.rgb * a.a, a.a);', 'saida = vec4(agx(a.rgb) * a.a, a.a);'), ['aPos', 'aNor', 'aCen', 'aEixo', 'aInfo', 'aBorda']);
   pNucleo = programa(VS_NUCLEO, ldr(FS_NUCLEO, 'saida = vec4(uNuc * uNucF * r, 1.0);', 'saida = vec4(agx(uNuc * uNucF * r), 1.0);'), ['aPos']);
-} catch (e) { console.error(e); falhou = true; }
+} catch (e) { console.error(e); falhou = true; if (diag) diag.motivo = 'erro no shader: ' + String(e.message || e).slice(0, 300); }
 
 // ---------- Geometria: as mesmas lascas do Blender (Voronoi esférico de 420 células) ----------
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -515,7 +528,8 @@ function laco(ts) {
     amostrasDt.push(dtReal);
     if (amostrasDt.length >= 40 || (amostrasDt.length >= 6 && amostrasDt.reduce((a, b) => a + b, 0) > 1.5)) {
       const med = amostrasDt.sort((a, b) => a - b)[amostrasDt.length >> 1]; amostrasDt = [];
-      if (med > .045 && qualidade === 2) semWebGL();   // nem na versão mais leve dá: a imagem fixa rola lisa
+      if (diag) diag.mediana_ms = (med * 1000).toFixed(1) + ' (qualidade ' + qualidade + ')';
+      if (med > .045 && qualidade === 2) { if (diag) diag.motivo = 'lento demais mesmo na versão leve'; semWebGL(); }   // nem na versão mais leve dá: a imagem fixa rola lisa
       else if (med > .022 && qualidade < 2) { qualidade = med > .045 ? 2 : qualidade + 1; ajustaTamanho(); }
     }
   }
@@ -545,7 +559,7 @@ else {
   ]).then(([celulas, img]) => {
     sobeGeometria(celulas); sobeAmbiente(img);
     pronto = true; aviso.classList.add('fim');
-  }).catch(e => { console.error(e); semWebGL(); });
+  }).catch(e => { console.error(e); if (diag) diag.motivo = 'erro ao carregar: ' + e; semWebGL(); });
   rodando = true; requestAnimationFrame(laco);
 }
 
