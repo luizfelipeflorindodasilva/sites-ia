@@ -282,7 +282,7 @@ if (diag) {
 // sem cor de ponto flutuante (comum no Linux), a cena é desenhada já com a AgX aplicada, em 8 bits
 const hdr = !falhou && !!gl.getExtension('EXT_color_buffer_float');
 // 3D desenhado pelo processador (sem placa de vídeo liberada): versão leve
-const leve = !falhou && (() => { const i = gl.getExtension('WEBGL_debug_renderer_info');
+const leve = !falhou && !gravando && (() => { const i = gl.getExtension('WEBGL_debug_renderer_info');
   const r = i ? gl.getParameter(i.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(r || ''); })();
 if (diag && gl) Object.assign(diag, { webgl2: 'sim', cor_float: hdr ? 'sim' : 'não', versao_leve: leve ? 'sim' : 'não', max_amostras: gl.getParameter(gl.MAX_SAMPLES) });
 let pFundo, pCamada, pLasca, pNucleo, vaoL, vaoN, nL = 0, nN = 0, texAmb = null, pronto = false;
