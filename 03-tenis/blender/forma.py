@@ -63,7 +63,7 @@ def superficie(P, tri, R, mat, parte, masc=None):
                 parte=np.full(n, parte, float), masc=np.ones(n) if masc is None else masc.reshape(-1))
 
 # ---------- solas: parede com cantos arredondados + tampas em escada ----------
-def sola(zbot, ztop, fb, ft, rb, rt, bojo, mat_lado, mat_topo, mat_fundo, parte, K=161, nb=7, ns=6, nt=7, ncap=12, labio=None):
+def sola(zbot, ztop, fb, ft, rb, rt, bojo, mat_lado, mat_topo, mat_fundo, parte, K=161, nb=7, ns=6, nt=7, ncap=12, labio=None, janela=None):
     L0 = laco(K); n2 = normais2(L0); N = len(L0); x0 = L0[:, 0]
     prof = []   # (fração vertical, dn, dz relativo: 0 embaixo / 1 em cima, desvio de altura)
     for a in np.linspace(-PI / 2, 0, nb): prof.append(('b', fb - rb + rb * np.cos(a), rb + rb * np.sin(a)))
@@ -77,7 +77,7 @@ def sola(zbot, ztop, fb, ft, rb, rt, bojo, mat_lado, mat_topo, mat_fundo, parte,
         else: dn = np.full(N, fb + (ft - fb) * a + bojo * np.sin(PI * a)); z = zb + rb + (zt - rt - zb - rb) * a
         P[:, j, :2] = L0 + n2 * dn[:, None]; P[:, j, 2] = z
         R[:, j, :2] = n2; R[:, j, 2] = (-1 if k == 'b' else 1 if k == 't' else 0) * (1 if k != 's' else 0)
-    sup = [superficie(P, grade(N, len(prof), fi=True), R, mat_lado, parte)]
+    sup = [superficie(P, grade(N, len(prof), fi=True), R, mat_lado, parte, janela(P.reshape(-1, 3)) if janela else None)]
     for anel, zf, sinal, mat in ((0, zbot, -1, mat_fundo), (len(prof) - 1, ztop, 1, mat_topo)):
         A = P[:K, anel, :2]; idx_m = (N - np.arange(K)) % N; B = P[idx_m, anel, :2]
         m = np.linspace(0, 1, ncap + 1)[None, :, None]
@@ -139,28 +139,58 @@ def toro(c, eixo, R=0.009, r=0.0028, nu=20, nv=10, mat=6, parte=5):
     Rr = radial * np.cos(v) + eixo * np.sin(v)
     return superficie(P, grade(nu, nv, True, True), Rr, mat, parte)
 
+# ---------- janela de ar no calcanhar (estilo runner clássico) ----------
+XJ, HJ, ZJ, VJ, RJ = -0.30, 0.115, 0.061, 0.027, 0.016
+def campo_janela(P):   # < 0 dentro da janela (retângulo arredondado na lateral do calcanhar)
+    x, zr = P[:, 0], P[:, 2] - chao(P[:, 0])
+    qx, qz = np.abs(x - XJ) - (HJ - RJ), np.abs(zr - ZJ) - (VJ - RJ)
+    return np.hypot(np.maximum(qx, 0), np.maximum(qz, 0)) + np.minimum(np.maximum(qx, qz), 0) - RJ
+def bolha(K=161):   # bolsa de ar: anel transparente que acompanha o calcanhar por dentro da espuma
+    L0 = laco(K); n2 = normais2(L0); N = len(L0)
+    ids = [k for k in list(range(N - 1, N // 2, -1))[::-1] + list(range(0, N // 2)) if L0[k, 0] < XJ + HJ + 0.03]
+    C = L0[ids] + n2[ids] * 0.0005
+    a, b = C[-1], C[0]
+    ponte = [a + (b - a) * t for t in np.linspace(0, 1, 10)[1:-1]]
+    C = np.concatenate([C, ponte])
+    C3 = np.concatenate([C, (chao(C[:, 0]) + ZJ)[:, None]], 1)
+    return tubo(C3, 0.010, VJ + 0.004, 20, fecha=True, mat=9, parte=1)
+def miolo_janela():   # parede interna de espuma no meio do calcanhar: o que se vê pela janela, atrás da bolha
+    x = np.linspace(-0.47, XJ + HJ + 0.02, 40); zr = np.linspace(ALT_BORRACHA, ZJ + VJ + 0.02, 10)
+    X, Zr = np.meshgrid(x, zr, indexing='ij')
+    P = np.stack([X, centro(X), chao(X) + Zr], -1); R = np.zeros_like(P); R[..., 1] = -1
+    return superficie(P, grade(40, 10), R, 2, 1)
+
 # ---------- recortes sobre o cabedal (máscara suave por vértice) ----------
-def campo_recortes(P, N):
+def campo_recortes(P, N):   # camurça: biqueira, proteção baixa em volta da base, calcanhar e painel traseiro
     x, y, z = P[:, 0], P[:, 1], P[:, 2]
     zb = topo_meia(x)
-    d1 = (-0.30 - 0.10 * (z - 0.10) / 0.25) - x                                    # contraforte do calcanhar
-    d2 = x - (0.325 + 0.35 * (z - zb - 0.04))                                      # biqueira
-    q = campo_furo(x, y)
-    d3 = np.minimum(0.040 - q, x + 0.245)                                           # reforço dos ilhoses
     lado = (np.abs(N[:, 1]) - 0.3) * 0.1
-    zw = zb + 0.025 + 0.19 * ss(0.20, -0.26, x) ** 1.3                               # painel traseiro em onda
-    d4 = np.minimum.reduce([zw - z, 0.20 - x, lado])
-    d5 = np.minimum.reduce([0.006 - np.abs(z - zw - 0.022), 0.17 - x, x + 0.36, lado])   # filete paralelo
-    return np.maximum.reduce([d1, d2, d3, d4])
+    d1 = (-0.31 - 0.10 * (z - 0.10) / 0.25) - x                                    # contraforte do calcanhar
+    d2 = x - (0.315 + 0.32 * (z - zb - 0.04))                                      # biqueira
+    dm = (zb + 0.024 + 0.010 * ss(0.05, 0.40, x)) - z                               # proteção baixa (mudguard)
+    zw = zb + 0.035 + 0.20 * ss(0.16, -0.24, x) ** 1.2                               # painel traseiro em onda
+    d4 = np.minimum.reduce([zw - z, 0.16 - x, lado])
+    return np.maximum.reduce([d1, d2, dm, d4])
 
-def recortes(cab):
+def campo_realces(P, N):    # cor forte: ilhoses, faixa paralela ao painel e aba do calcanhar
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    zb = topo_meia(x)
+    lado = (np.abs(N[:, 1]) - 0.3) * 0.1
+    q = campo_furo(x, y)
+    d3 = np.minimum.reduce([0.036 - q, x + 0.24, 0.085 - x])
+    zw = zb + 0.035 + 0.20 * ss(0.16, -0.24, x) ** 1.2
+    d5 = np.minimum.reduce([0.0085 - np.abs(z - zw - 0.026), 0.10 - x, x + 0.30, lado])
+    d6 = np.minimum(-0.445 - x, z - (ztopo(-0.40) - 0.075))                         # aba do calcanhar
+    return np.maximum.reduce([d3, d5, d6])
+
+def recortes(cab, campo=campo_recortes, mat=1, desloc=0.0035):
     P, N = cab['P'], cab['N']
-    m = campo_recortes(P, N)
+    m = campo(P, N)
     m = np.where(cab['masc'] > 0, m, np.minimum(m, cab['masc']))
     tri = cab['tri']; usa = (m[tri] > -0.03).any(1)
     tri = tri[usa]; vs = np.unique(tri); mapa = -np.ones(len(P), int); mapa[vs] = np.arange(len(vs))
-    Q = P[vs] + N[vs] * 0.0035
-    return dict(P=Q, N=N[vs], tri=mapa[tri], mat=np.full(len(vs), 1.0), parte=np.full(len(vs), 3.0), masc=m[vs], fonte=vs)
+    Q = P[vs] + N[vs] * desloc
+    return dict(P=Q, N=N[vs], tri=mapa[tri], mat=np.full(len(vs), float(mat)), parte=np.full(len(vs), 3.0), masc=m[vs], fonte=vs)
 
 # ---------- o tênis inteiro ----------
 def tenis():
@@ -168,9 +198,10 @@ def tenis():
     # borracha (solado) e entressola
     S += sola(chao, lambda x: chao(x) + ALT_BORRACHA, 0.010, 0.011, 0.006, 0.002, 0.0, 3, 3, 3, 0)
     labio = lambda x: 0.034 * ss(-0.12, -0.42, x) + 0.016 * np.exp(-((x - 0.02) / 0.07) ** 2) + 0.01 * ss(0.30, 0.45, x)
-    S += sola(lambda x: chao(x) + ALT_BORRACHA, topo_meia, 0.012 + 0.0, 0.010, 0.004, 0.010, 0.006, 2, 7, 2, 1, labio=labio)
+    S += sola(lambda x: chao(x) + ALT_BORRACHA, topo_meia, 0.012 + 0.0, 0.010, 0.004, 0.010, 0.006, 2, 7, 2, 1, labio=labio, janela=campo_janela, ns=14)
+    S.append(bolha()); S.append(miolo_janela())
     cab = cabedal(); S.append(cab)
-    rec = recortes(cab); S.append(rec)
+    S.append(recortes(cab)); S.append(recortes(cab, campo_realces, 8, 0.0062))
     # gola acolchoada em volta da abertura
     t = np.linspace(0, 2 * PI, 200, endpoint=False)
     gx = XO + AO_ * np.cos(t); gy = centro(gx) + meia_garganta(gx) * np.sin(t)

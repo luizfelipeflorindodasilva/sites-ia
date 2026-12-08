@@ -14,6 +14,9 @@ O tema foi escolhido depois da análise de engajamento de 08/12: produto do dia 
 | 6 | Na etapa final, o tênis ficava atrás do título | O tênis subiu para a metade de cima, e o texto ficou embaixo |
 | 7 | Desmontado: as peças se amontoavam e as etiquetas se sobrepunham | Mais distância vertical entre as peças, vista mais de lado, e os recortes sobem em vez de só "estufar" |
 | 8 | No celular, o tênis saía da tela pelos lados | Enquadramento próprio do celular, com o tênis acima do texto |
+| 10 | Pedido do usuário: deixar parecido com um tênis famoso, sem o logo | Releitura do estilo "runner com bolha de ar": janela de ar transparente no calcanhar (dá para ver através dela), proteção baixa e biqueira em camurça, painéis em camadas e realces numa cor forte. Nenhum logo nem elemento registrado (swoosh, listras etc.) |
+| 11 | Pela janela aparecia o forro escuro e listrado de dentro da sola | Parede interna de espuma clara atrás da bolha |
+| 12 | A camurça brilhava com pontinhos (ruído fino demais + verniz) | Camurça fosca, com o relevo sumindo de longe |
 | 9 | Cores do vídeo: a troca pelo botão era seca | A paleta desliza no tempo (cerca de 0,1 s) |
 
 ## Desempenho

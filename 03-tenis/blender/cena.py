@@ -16,7 +16,7 @@ print("vértices", len(P), "triângulos", len(TRI))
 # ---------- oclusão de ambiente (tênis montado) ----------
 def oclusao():
     # bloqueiam: tudo menos os recortes (camada fina por cima) e as faces do furo da abertura
-    ok = (PARTE[TRI] != 3).all(1) & (MASC[TRI] > 0).any(1)
+    ok = (PARTE[TRI] != 3).all(1) & (MAT[TRI] != 9).all(1) & (MASC[TRI] > 0).any(1)
     bvh = BVHTree.FromPolygons([tuple(p) for p in P], [tuple(t) for t in TRI[ok]], all_triangles=True)
     rng = np.random.default_rng(3); n = 20
     u1, u2 = rng.random(n), rng.random(n)
@@ -32,9 +32,10 @@ def oclusao():
             vis += 1 if h[0] is None else min(1, (h[3] / 0.14) ** 0.7)
         ao[i] = vis / n
     # recortes herdam a oclusão do cabedal embaixo deles
-    ir = next(k for k, s in enumerate(S) if 'fonte' in s); rec = S[ir]; ini = sum(len(s['P']) for s in S[:ir])
     ic = next(k for k, s in enumerate(S) if s['parte'][0] == 2); ini_c = sum(len(s['P']) for s in S[:ic])
-    ao[ini:ini + len(rec['P'])] = ao[ini_c + rec['fonte']]
+    for ir, rec in enumerate(S):
+        if 'fonte' not in rec: continue
+        ini = sum(len(s['P']) for s in S[:ir]); ao[ini:ini + len(rec['P'])] = ao[ini_c + rec['fonte']]
     return ao
 
 if "exporta" in args:
@@ -101,6 +102,7 @@ def material(nome, cor, rough, tipo):
         bsdf.inputs["Subsurface Weight"].default_value = 0.15; bsdf.inputs["Subsurface Radius"].default_value = (0.01, 0.01, 0.01)
     if tipo == "couro": bsdf.inputs["Coat Weight"].default_value = 0.35; bsdf.inputs["Coat Roughness"].default_value = 0.25
     if tipo == "metal": bsdf.inputs["Metallic"].default_value = 1.0
+    if tipo == "vidro": bsdf.inputs["Transmission Weight"].default_value = 1.0; bsdf.inputs["IOR"].default_value = 1.45
     # máscara: recortes e furo da abertura somem onde o atributo é negativo
     mk = no(nt, "ShaderNodeAttribute"); mk.attribute_name = "masc"
     gt = no(nt, "ShaderNodeMath", operation="GREATER_THAN"); gt.inputs[1].default_value = 0.0; L.new(mk.outputs["Fac"], gt.inputs[0])
@@ -111,7 +113,7 @@ MATS = [material("cabedal", CORES["cabedal"], 0.85, "malha"), material("recorte"
         material("entressola", CORES["entressola"], 0.6, "espuma"), material("borracha", CORES["borracha"], 0.55, "borracha"),
         material("lingua", CORES["lingua"], 0.85, "malha"), material("cadarco", CORES["cadarco"], 0.8, "cadarco"),
         material("ilhos", CORES["ilhos"], 0.25, "metal"), material("palmilha", CORES["forro"], 0.9, "malha"),
-        material("gola", CORES["gola"], 0.7, "malha")]
+        material("gola", CORES["gola"], 0.55, "couro"), material("ar", "#e8eef2", 0.04, "vidro")]
 
 me = bpy.data.meshes.new("tenis")
 me.from_pydata([tuple(p) for p in P], [], [tuple(t) for t in TRI])

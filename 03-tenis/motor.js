@@ -107,7 +107,7 @@ precision highp float;
 in vec3 vP, vN, vO, vON; in float vAO, vMasc; flat in int vMat;
 uniform vec3 uCam; uniform vec3 uCor[9];
 uniform vec3 uLuzP[4], uLuzC[4]; uniform float uLuzR[4];
-uniform sampler2D uAmb; uniform float uDetalhe;
+uniform sampler2D uAmb; uniform float uDetalhe; uniform int uPassada;
 out vec4 saida;
 const float PI = 3.14159265;
 vec3 amostra(float u, float v, float l) {
@@ -155,10 +155,18 @@ float ruido(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f)
 vec2 plano(vec3 p, vec3 n) { vec3 a = abs(n); return a.z > max(a.x, a.y) ? p.xy : a.x > a.y ? p.yz : p.xz; }
 float chao(float x) { float a = clamp((x - 0.12) / 0.38, 0.0, 1.0), b = clamp((-x - 0.36) / 0.14, 0.0, 1.0); return 0.06 * a * a + 0.02 * b * b; }
 void main() {
-  if (vMasc < 0.0) discard;                        // furo da abertura e borda dos recortes
+  if (vMasc < 0.0) discard;                        // furo da abertura, janela de ar e borda dos recortes
+  if ((vMat == 9) != (uPassada == 1)) discard;      // a bolsa de ar vai numa segunda passada, transparente
   vec3 V = normalize(uCam - vP), N = normalize(vN);
   bool dentro = !gl_FrontFacing;
   if (dentro) N = -N;
+  if (vMat == 9) {                                  // bolsa de ar: plástico transparente, só reflexo e um véu
+    float NdV0 = max(dot(N, V), 1e-3), Fv = 0.04 + 0.96 * pow(1.0 - NdV0, 5.0);
+    vec3 dv, ev; luzes(vP, N, V, 0.03, dv, ev);
+    vec3 cv = (amb(reflect(-V, N), 0.0) + ev) * Fv + vec3(0.85, 0.92, 1.0) * 0.035 * amb(N, 4.0);
+    float av = clamp(0.08 + Fv * 0.9, 0.0, 1.0);
+    saida = vec4(cv, av); return;
+  }
   int mat = dentro && (vMat == 0 || vMat == 4 || vMat == 1) ? 7 : vMat;
   vec3 base = uCor[mat]; float rough = 0.8, metal = 0.0, coat = 0.0, sheen = 0.0;
   float h = 0.0, oc = vAO;
@@ -175,10 +183,11 @@ void main() {
   } else if (mat == 1 || mat == 8) {               // recortes: couro sintético com borda e costura
     float borda = smoothstep(0.0, 0.0028, vMasc);
     float linha = smoothstep(0.0009, 0.0002, abs(vMasc - 0.0052)) * step(0.45, fract(dot(vO, vec3(1.0, 0.35, 1.0)) * 330.0));
-    h = (ruido(q * 900.0) * 0.00012 + borda * 0.0006 - linha * 0.0003) * lim;
+    float fq = clamp(1.5 - fwidth(q.x * 600.0) * 1.5, 0.0, 1.0);
+    h = (ruido(q * 600.0) * 0.00005 * fq + borda * 0.0006 - linha * 0.0003) * lim;
     base *= mix(0.55, 1.0, borda);
     base = mix(base, uCor[5] * 0.9, linha * 0.85 * lim);
-    rough = mat == 8 ? 0.62 : 0.42; coat = mat == 8 ? 0.0 : 0.5;
+    rough = mat == 8 ? 0.45 : 0.82; coat = mat == 8 ? 0.3 : 0.0; sheen = mat == 8 ? 0.0 : 0.45;   // camurça fosca; realce em couro
   } else if (mat == 2) {                           // espuma da entressola, com dois sulcos esculpidos
     float zr = vO.z - chao(vO.x);
     float s1 = exp(-pow((zr - 0.040) / 0.0035, 2.0)), s2 = exp(-pow((zr - 0.058) / 0.0028, 2.0)) * smoothstep(0.1, -0.2, vO.x);
@@ -186,6 +195,8 @@ void main() {
     h = (-(s1 + s2 * 0.8) * 0.0016 * lateral + ruido(q * 1400.0) * 0.00008) * lim;
     oc *= 1.0 - (s1 + s2) * 0.22 * lateral;
     rough = 0.72; sheen = 0.15;
+    float aro = smoothstep(0.009, 0.006, vMasc) * lateral;       // moldura colorida em volta da janela de ar
+    base = mix(base, uCor[8], aro); rough = mix(rough, 0.45, aro);
   } else if (mat == 3) {                           // borracha: gomos em losango embaixo
     float emb = smoothstep(-0.3, -0.7, vON.z);
     vec2 k = vec2(vO.x * 52.0 + vO.y * 40.0, vO.x * 52.0 - vO.y * 40.0);
@@ -214,7 +225,7 @@ void main() {
     vec3 dc, ec; luzes(vP, N, V, 0.08, dc, ec);
     c = c * (1.0 - Fc) + (amb(R, 0.6) * ocE + ec) * Fc;
   }
-  if (dentro) c *= 0.55;
+  if (dentro && vMat != 2) c *= 0.55;
   saida = vec4(c, 1.0);
 }`;
 
@@ -237,7 +248,7 @@ function programa(vs, fs) {
 if (!falhou) try {
   pFundo = programa(VS_TELA, FS_FUNDO);
   pCamada = programa(VS_TELA, hdr ? FS_CAMADA : FS_CAMADA.replace('cor = c.a > 1e-4 ? vec4(agx(c.rgb / c.a) * c.a, c.a) : vec4(0);', 'cor = c;'));
-  pTenis = programa(VS_TENIS, hdr ? FS_TENIS : FS_TENIS.replace('out vec4 saida;', 'out vec4 saida;' + GLSL_AGX).replace('saida = vec4(c, 1.0);', 'saida = vec4(agx(c), 1.0);'));
+  pTenis = programa(VS_TENIS, hdr ? FS_TENIS : FS_TENIS.replace('out vec4 saida;', 'out vec4 saida;' + GLSL_AGX).replace('saida = vec4(c, 1.0);', 'saida = vec4(agx(c), 1.0);').replace('saida = vec4(cv, av);', 'saida = vec4(agx(cv) * av, av);'));
 } catch (e) { console.error(e); falhou = true; }
 
 function sobeMalha(buf, info) {
@@ -408,7 +419,11 @@ function quadro(dt) {
   LUZES.forEach((l, i) => { luzC[i * 3] = luzC[i * 3 + 1] = luzC[i * 3 + 2] = l.w; });
   gl.uniform3fv(T.uLuzP, luzP); gl.uniform3fv(T.uLuzC, luzC); gl.uniform1fv(T.uLuzR, luzR);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texAmb); gl.uniform1i(T.uAmb, 0);
-  gl.bindVertexArray(vao); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_INT, 0); gl.bindVertexArray(null);
+  gl.bindVertexArray(vao);
+  gl.uniform1i(T.uPassada, 0); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_INT, 0);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  gl.uniform1i(T.uPassada, 1); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_INT, 0);
+  gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, alvo.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, alvo.f);
   gl.blitFramebuffer(0, 0, alvo.W, alvo.H, 0, 0, alvo.W, alvo.H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, tela.width, tela.height);
