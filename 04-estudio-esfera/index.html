@@ -4,15 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lasca — estúdio criativo</title>
-<meta name="description" content="Lasca: estúdio de marca, produto digital e 3D. Projeto conceito de site com esfera 3D em tempo real que se parte com o mouse e a rolagem.">
+<meta name="description" content="Lasca: estúdio de marca, produto digital e 3D. Projeto conceito com uma esfera de 420 lascas em tempo real (WebGL2, luz do Blender) que explode e troca de material conforme a página rola.">
+<meta property="og:image" content="poster.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --tinta: #1b0d0e; --acento: #e8343a; }
+  :root { --tinta: #1b0d0e; --acento: #d9262d; --fundo: #f6dcd8; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html { scrollbar-width: none; }
-  body { font-family: Inter, system-ui, sans-serif; background: #f7e3e1; color: var(--tinta); overflow-x: hidden; }
-  canvas#esfera { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; pointer-events: none; }
+  html::-webkit-scrollbar { display: none; }
+  body { font-family: Inter, system-ui, sans-serif; background: var(--fundo); color: var(--tinta); overflow-x: hidden; }
+  canvas#cena { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; pointer-events: none; }
+  #reserva { position: fixed; z-index: 1; width: min(96vh, 58vw); right: 2vw; top: 50%; transform: translateY(-50%); display: none; }
   header { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 24px 4vw; color: var(--tinta); font-size: 13px; }
   .logo { font-family: Syne, sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -.03em; display: flex; align-items: center; gap: 8px; }
   .logo svg { width: 22px; height: 22px; }
@@ -23,72 +26,76 @@
   main { position: relative; z-index: 2; }
   section { min-height: 100vh; display: flex; align-items: center; padding: 0 6vw; position: relative; }
   .direita { justify-content: flex-end; }
-  .texto { max-width: 560px; }
+  .texto { max-width: 540px; }
   .rotulo { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; margin-bottom: 20px; display: flex; gap: 12px; align-items: center; }
   .rotulo b { color: var(--acento); font-weight: 700; }
   h1, h2 { font-family: Syne, sans-serif; font-weight: 800; letter-spacing: -.045em; line-height: .9; }
-  h1 { font-size: clamp(54px, 6vw, 116px); }
-  h2 { font-size: clamp(36px, 3.5vw, 64px); }
+  h1 { font-size: clamp(54px, 6.2vw, 120px); }
+  h2 { font-size: clamp(36px, 3.6vw, 66px); }
   h1 em, h2 em { font-style: normal; color: var(--acento); }
-  p { margin-top: 24px; font-size: 17px; line-height: 1.6; opacity: .8; max-width: 440px; }
+  p { margin-top: 24px; font-size: 17px; line-height: 1.6; opacity: .82; max-width: 440px; }
   .acoes { display: flex; gap: 14px; margin-top: 34px; }
   .acoes a { text-decoration: none; font-weight: 600; font-size: 15px; padding: 15px 26px; border-radius: 99px; color: inherit; }
-  .cheio { background: var(--tinta); color: var(--fundo, #f7e3e1) !important; }
+  .cheio { background: var(--tinta); color: var(--fundo) !important; }
   .borda { border: 1.5px solid currentColor; }
   .hero { flex-direction: column; align-items: flex-start; justify-content: center; }
-  .rodape-hero { position: absolute; left: 6vw; right: 6vw; bottom: 7vh; display: flex; justify-content: space-between; font-size: 13px; opacity: .7; }
+  .rodape-hero { position: absolute; left: 6vw; right: 6vw; bottom: 7vh; display: flex; justify-content: flex-end; font-size: 13px; opacity: .7; }
   .lista { list-style: none; margin-top: 30px; border-top: 1px solid currentColor; }
   .lista li { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 16px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 35%, transparent); font-size: 17px; }
-  .lista li span { font-size: 13px; opacity: .6; }
+  .lista li span { font-size: 13px; opacity: .65; }
   .lista li strong { font-family: Syne, sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -.02em; }
-  .final { flex-direction: column; justify-content: flex-end; text-align: center; padding-bottom: 9vh; }
+  .final { flex-direction: column; justify-content: flex-end; text-align: center; padding-bottom: 8vh; }
   .final .texto { max-width: 820px; }
   .final p { margin-left: auto; margin-right: auto; }
   .final .acoes { justify-content: center; }
-  .conceito { margin-top: 18px; font-size: 12px; opacity: .5; }
+  .conceito { margin-top: 18px; font-size: 12px; opacity: .55; }
+  .selo { position: fixed; left: 4vw; bottom: 24px; z-index: 5; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--tinta); opacity: .65; display: flex; gap: 10px; align-items: center; }
+  .selo i { width: 7px; height: 7px; border-radius: 50%; background: var(--acento); box-shadow: 0 0 10px var(--acento); }
+  .contador { position: fixed; right: 4vw; bottom: 22px; z-index: 5; font-family: Syne, sans-serif; font-weight: 700; font-size: 13px; color: var(--tinta); }
+  .contador b { color: var(--acento); }
   .cursor { position: fixed; z-index: 6; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 1.5px solid var(--tinta); pointer-events: none; display: grid; place-items: center; will-change: transform; }
   .cursor::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--tinta); }
-  .contador { position: fixed; right: 4vw; bottom: 26px; z-index: 5; font-family: Syne, sans-serif; font-weight: 700; font-size: 13px; color: var(--tinta); }
-  .carregando { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #f7e3e1; transition: opacity .6s; font-size: 12px; letter-spacing: .3em; color: #1b0d0e; }
+  .carregando { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #f6dcd8; transition: opacity .7s; font-size: 12px; letter-spacing: .3em; color: #1b0d0e; }
+  .carregando span { display: block; margin-top: 14px; height: 2px; background: #1b0d0e; width: 0; transition: width .3s; }
   .carregando.fim { opacity: 0; pointer-events: none; }
-  .aparece { opacity: 0; transform: translateY(36px); transition: opacity .9s ease, transform .9s ease; }
+  .aparece { opacity: 0; transform: translateY(36px); transition: opacity .9s ease, transform .9s ease; will-change: opacity, transform; }
   .aparece.visivel { opacity: 1; transform: none; }
   .gravando .aparece { transition: none; opacity: 1; transform: none; }
+  .gravando .carregando { display: none; }
   @media (max-width: 1100px) {
     header { grid-template-columns: auto 1fr; } header .meio { display: none; } nav a:not(.botao) { display: none; }
     section, .direita { height: 100vh; min-height: 0; overflow: hidden; align-items: flex-end; justify-content: flex-start; padding-bottom: 9vh; }
-    .hero { justify-content: flex-end; padding-bottom: 15vh; }
-    .final { padding-bottom: 8vh; }
-    h1 { font-size: 10vw; } h2 { font-size: 8.6vw; }
-    .dica-mouse { display: none; }
+    .hero { justify-content: flex-end; padding-bottom: 14vh; }
+    .final { padding-bottom: 9vh; }
+    h1 { font-size: 10.2vw; } h2 { font-size: 8.6vw; }
     .rotulo { margin-bottom: 12px; }
     p { font-size: 15px; margin-top: 14px; }
     .acoes { margin-top: 22px; }
     .lista { margin-top: 16px; }
     .lista li { padding: 8px 0; } .lista li strong { font-size: 16px; } .lista li span { font-size: 11px; }
     .rodape-hero { bottom: 6vh; }
-    .cursor { display: none; }
+    .cursor, .selo { display: none; }
+    #reserva { width: 100vw; right: 0; top: 8vh; transform: none; }
   }
 </style>
 </head>
 <body>
-<div class="carregando" id="carregando">LASCANDO</div>
-<canvas id="esfera"></canvas>
+<div class="carregando" id="carregando"><div>LASCANDO<span id="barra"></span></div></div>
+<canvas id="cena"></canvas>
+<img id="reserva" src="poster.webp" alt="Esfera de lascas vermelhas com rachaduras incandescentes">
 <header>
-  <div class="logo"><svg viewBox="0 0 22 22"><path d="M3 15 L10 2 L19 8 L14 20 Z" fill="currentColor"/><path d="M10 2 L12 11 L19 8 M12 11 L14 20 M12 11 L3 15" stroke="var(--fundo, #f7e3e1)" stroke-width="1.4" fill="none"/></svg>lasca</div>
+  <div class="logo"><svg viewBox="0 0 22 22"><path d="M3 15 L10 2 L19 8 L14 20 Z" fill="currentColor"/><path d="M10 2 L12 11 L19 8 M12 11 L14 20 M12 11 L3 15" stroke="var(--fundo)" stroke-width="1.4" fill="none"/></svg>lasca</div>
   <div class="meio">Estúdio criativo independente<br>marca · produto · 3D</div>
   <nav><a href="#servicos">Serviços</a><a href="#projetos">Projetos</a><a href="#processo">Processo</a><a class="botao" href="#contato">Fale com a gente</a></nav>
 </header>
-
 <main>
   <section class="hero">
     <div class="rotulo aparece"><b>●</b> Estúdio criativo · São Paulo</div>
     <h1 class="aparece">Quebramos<br>o <em>óbvio</em>.</h1>
     <p class="aparece">Marcas, produtos digitais e experiências em 3D para quem não quer se parecer com ninguém.</p>
     <div class="acoes aparece"><a class="cheio" href="#projetos">Ver projetos</a><a class="borda" href="#contato">Fale com a gente</a></div>
-    <div class="rodape-hero aparece"><span class="dica-mouse">Passe o mouse na esfera</span><span>Role para abrir ↓</span></div>
+    <div class="rodape-hero aparece"><span>Role para quebrar ↓</span></div>
   </section>
-
   <section class="direita" id="servicos">
     <div class="texto aparece">
       <div class="rotulo"><b>01</b> O que fazemos</div>
@@ -101,7 +108,6 @@
       </ul>
     </div>
   </section>
-
   <section id="projetos">
     <div class="texto aparece">
       <div class="rotulo"><b>02</b> Projetos</div>
@@ -113,7 +119,6 @@
       </ul>
     </div>
   </section>
-
   <section class="direita" id="processo">
     <div class="texto aparece">
       <div class="rotulo"><b>03</b> Processo</div>
@@ -121,7 +126,6 @@
       <p>Duas semanas de imersão com o seu time, um conceito que cabe numa frase e uma produção que só termina quando vai ao ar.</p>
     </div>
   </section>
-
   <section class="final" id="contato">
     <div class="texto aparece">
       <div class="rotulo" style="justify-content:center"><b>04</b> Contato</div>
@@ -132,256 +136,9 @@
     </div>
   </section>
 </main>
+<div class="selo"><i></i><span id="material">Laca vermelha · tempo real</span></div>
+<div class="contador" id="contador"><b>01</b> / 05</div>
 <div class="cursor" id="cursor"></div>
-<div class="contador" id="contador">420 lascas</div>
-
-<script>
-// Esfera de lascas em tempo real (WebGL2). A luz vem de um "matcap" renderizado no Blender (Cycles);
-// as 420 células vêm de um Voronoi esférico gerado em Python; o resto é calculado na GPU a cada quadro.
-const tela = document.getElementById('esfera');
-const gl = tela.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-const aviso = document.getElementById('carregando');
-const mobile = matchMedia('(max-width: 1100px)').matches;
-const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
-
-// ---------- Etapas: paleta (4 tons), interior, fundo, posição, quanto abre e para onde ----------
-const ETAPAS = [
-  { fundo: '#f7e3e1', tinta: '#1b0d0e', acento: '#d9262d', tons: ['#e8343a', '#f0525a', '#c4202a', '#ff7a6e'], dentro: '#5e0a10', x: .27, y: -.02, esc: .92, abre: 0,    dir: [.55, .45, .7] },
-  { fundo: '#dff2eb', tinta: '#08241f', acento: '#0d8a74', tons: ['#14a38b', '#2ccfb0', '#0b7a68', '#7fe6cf'], dentro: '#053a32', x: -.36, y: 0,  esc: .78, abre: .3,  dir: [.9, .25, .5] },
-  { fundo: '#ebe6f8', tinta: '#140d33', acento: '#5a3ae0', tons: ['#6b4cf0', '#8f75ff', '#4b2fc4', '#b9a8ff'], dentro: '#1d1059', x: .38, y: 0,   esc: .62, abre: 1,    dir: [0, 0, 1] },
-  { fundo: '#f7ecda', tinta: '#2a1703', acento: '#c76a00', tons: ['#f29a1a', '#ffbf47', '#d9711a', '#ffd98a'], dentro: '#552b04', x: -.36, y: 0,  esc: .78, abre: .3,  dir: [-.8, .35, .5] },
-  { fundo: '#151313', tinta: '#f4efe9', acento: '#ff5a5f', tons: ['#e8343a', '#14a38b', '#6b4cf0', '#f29a1a'], dentro: '#0a0a0a', x: 0,   y: .22, esc: .46, abre: 0,    dir: [0, .4, .9] },
-].map(e => ({ ...e, cFundo: hex(e.fundo), cTinta: hex(e.tinta), cAcento: hex(e.acento), cTons: e.tons.flatMap(hex), cDentro: hex(e.dentro) }));
-const MOB = [[0, .21, .4], [0, .25, .3], [0, .25, .27], [0, .25, .3], [0, .26, .34]];   // x, y, escala no celular
-
-// ---------- Shaders ----------
-const VS = `#version 300 es
-in vec3 aPos, aNor, aCen, aInfo;   // info: aleatório, ordem da cor, tipo (0 fora, 1 lateral, 2 dentro)
-uniform mat4 uV, uP; uniform mat3 uR; uniform float uEsc, uAbre, uTempo, uMouseF, uAsp, uMix;
-uniform vec3 uDir; uniform vec2 uMouse, uDesl; uniform vec3 uTonsA[4], uTonsB[4];
-out vec3 vN, vCor; out float vTipo;
-mat3 eixoAng(vec3 a, float t) { float c = cos(t), s = sin(t), k = 1.0 - c;
-  return mat3(c + a.x*a.x*k, a.y*a.x*k + a.z*s, a.z*a.x*k - a.y*s, a.x*a.y*k - a.z*s, c + a.y*a.y*k, a.z*a.y*k + a.x*s, a.x*a.z*k + a.y*s, a.y*a.z*k - a.x*s, c + a.z*a.z*k); }
-vec2 tela(vec3 w) { vec4 c = uP * uV * vec4(w, 1.0); return c.xy / c.w + uDesl; }
-void main() {
-  float rnd = aInfo.x; vec3 c = aCen;
-  // Abertura: as lascas viradas para uDir saem primeiro, as do lado oposto por último
-  float ordem = clamp((1.0 - dot(c, uDir)) * 0.5 * 0.85 + aInfo.y * 0.15, 0.0, 1.0);
-  float e = smoothstep(ordem * 0.7, ordem * 0.7 + 0.3, uAbre);
-  // Mouse: a lasca levanta quando o cursor passa por cima dela
-  vec3 cw = uR * c * uEsc;
-  vec2 d = (tela(cw) - uMouse) * vec2(uAsp, 1.0);
-  float m = smoothstep(0.30, 0.02, length(d)) * smoothstep(-0.1, 0.3, (uR * c).z) * uMouseF;
-  vec3 eixo = normalize(cross(c, normalize(vec3(rnd - 0.5, aInfo.y - 0.5, 0.37))) + 1e-4);
-  mat3 giro = eixoAng(eixo, e * (rnd - 0.5) * 6.0 + m * (0.35 + 0.5 * rnd));
-  vec3 piv = c * 0.93;
-  vec3 p = giro * (aPos - piv) + piv + c * (e * (0.22 + 0.75 * rnd) + m * (0.16 + 0.1 * rnd));
-  p += e * 0.05 * vec3(sin(uTempo * 0.7 + rnd * 30.0), cos(uTempo * 0.6 + rnd * 20.0), sin(uTempo * 0.5 + rnd * 10.0));
-  vec3 pw = uR * p * uEsc;
-  vec4 pv = uV * vec4(pw, 1.0);
-  gl_Position = uP * pv; gl_Position.xy += uDesl * gl_Position.w;
-  vN = mat3(uV) * (uR * (giro * aNor));
-  int k = int(fract(rnd * 7.31) * 3.999);
-  float t = smoothstep(aInfo.y * 0.55, aInfo.y * 0.55 + 0.45, uMix);   // a cor nova chega em onda
-  vCor = mix(uTonsA[k], uTonsB[k], t);
-  vTipo = aInfo.z;
-}`;
-const FS = `#version 300 es
-precision highp float;
-uniform sampler2D uMatcap; uniform vec3 uDentro;
-in vec3 vN, vCor; in float vTipo; out vec4 saida;
-void main() {
-  vec3 n = normalize(vN);
-  vec3 mc = texture(uMatcap, vec2(n.x * 0.5 + 0.5, 0.5 - n.y * 0.5)).rgb;
-  vec3 base = vTipo < 0.5 ? vCor : (vTipo < 1.5 ? vCor * 0.5 : uDentro);
-  float brilho = vTipo < 0.5 ? 0.8 : 0.35;
-  saida = vec4(base * (0.28 + 1.05 * mc.r) + vec3(mc.g) * brilho, 1.0);
-}`;
-const VS_BOLA = `#version 300 es
-in vec3 aPos; uniform mat4 uV, uP; uniform vec3 uPosBola; uniform float uRaioBola; uniform vec2 uDesl;
-out vec3 vN;
-void main() { vec4 pv = uV * vec4(uPosBola + aPos * uRaioBola, 1.0); gl_Position = uP * pv; gl_Position.xy += uDesl * gl_Position.w; vN = mat3(uV) * aPos; }`;
-const FS_BOLA = `#version 300 es
-precision highp float;
-uniform sampler2D uMatcap; uniform vec3 uCorBola; in vec3 vN; out vec4 saida;
-void main() { vec3 n = normalize(vN); vec3 mc = texture(uMatcap, vec2(n.x * 0.5 + 0.5, 0.5 - n.y * 0.5)).rgb;
-  saida = vec4(uCorBola * (0.25 + 0.9 * mc.r) + vec3(mc.g) * 1.05, 1.0); }`;
-
-let pronto = false, falhou = !gl, L = {}, B = {}, nVert = 0, nBola = 0;
-function programa(vs, fs, U) {
-  const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; };
-  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw gl.getProgramInfoLog(p);
-  const o = { p }; U.forEach(n => o[n] = gl.getUniformLocation(p, n)); return o;
-}
-if (gl) try {
-  L = programa(VS, FS, ['uV', 'uP', 'uR', 'uEsc', 'uAbre', 'uTempo', 'uMouseF', 'uAsp', 'uMix', 'uDir', 'uMouse', 'uDesl', 'uTonsA', 'uTonsB', 'uMatcap', 'uDentro']);
-  B = programa(VS_BOLA, FS_BOLA, ['uV', 'uP', 'uPosBola', 'uRaioBola', 'uDesl', 'uMatcap', 'uCorBola']);
-} catch (e) { console.error(e); falhou = true; }
-
-// ---------- Geometria das lascas ----------
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const pont = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const norm = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-const mixv = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const esc = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
-function montaLascas(celulas) {
-  let semente = 11; const r = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
-  const D = [];
-  celulas.forEach(({ v }) => {
-    const cc = norm(v.reduce((s, q) => [s[0] + q[0], s[1] + q[1], s[2] + q[2]], [0, 0, 0]));
-    const rnd = r(), ordemCor = r();
-    const fora = v.map(q => norm(mixv(q, cc, 0.07)));
-    const dentro = v.map(q => esc(norm(mixv(q, cc, 0.12)), 0.86));
-    const vert = (p, n, tipo) => D.push(...p, ...n, ...cc, rnd, ordemCor, tipo);
-    const N = v.length;
-    for (let i = 0; i < N; i++) {
-      const a = fora[i], b = fora[(i + 1) % N], a2 = dentro[i], b2 = dentro[(i + 1) % N];
-      vert(cc, cc, 0); vert(a, a, 0); vert(b, b, 0);                       // face de fora (normal radial: superfície curva)
-      const ci = esc(cc, 0.86), ni = esc(cc, -1);
-      vert(ci, ni, 2); vert(b2, ni, 2); vert(a2, ni, 2);                  // face de dentro
-      let nl = norm(cruz(sub(b, a), sub(a2, a)));                         // lateral
-      if (pont(nl, sub(mixv(a, b, .5), esc(cc, .93))) < 0) nl = esc(nl, -1);
-      vert(a, nl, 1); vert(b, nl, 1); vert(b2, nl, 1);
-      vert(a, nl, 1); vert(b2, nl, 1); vert(a2, nl, 1);
-    }
-  });
-  return new Float32Array(D);
-}
-function bolaUV(seg = 48) {
-  const D = [];
-  for (let i = 0; i < seg; i++) for (let j = 0; j < seg * 2; j++) {
-    const p = (a, b) => { const t = a / seg * Math.PI, f = b / (seg * 2) * 2 * Math.PI; return [Math.sin(t) * Math.cos(f), Math.cos(t), Math.sin(t) * Math.sin(f)]; };
-    D.push(...p(i, j), ...p(i + 1, j), ...p(i + 1, j + 1), ...p(i, j), ...p(i + 1, j + 1), ...p(i, j + 1));
-  }
-  return new Float32Array(D);
-}
-
-if (!falhou) {
-  Promise.all([fetch('lascas.json').then(r => r.json()), new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = 'matcap.png'; })]).then(([celulas, img]) => {
-    const dados = montaLascas(celulas); nVert = dados.length / 12;
-    L.vao = gl.createVertexArray(); gl.bindVertexArray(L.vao);
-    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, dados, gl.STATIC_DRAW);
-    [['aPos', 0], ['aNor', 3], ['aCen', 6], ['aInfo', 9]].forEach(([n, o]) => { const l = gl.getAttribLocation(L.p, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 48, o * 4); });
-    const bola = bolaUV(mobile ? 24 : 48); nBola = bola.length / 3;
-    B.vao = gl.createVertexArray(); gl.bindVertexArray(B.vao);
-    const bb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bb); gl.bufferData(gl.ARRAY_BUFFER, bola, gl.STATIC_DRAW);
-    const lb = gl.getAttribLocation(B.p, 'aPos'); gl.enableVertexAttribArray(lb); gl.vertexAttribPointer(lb, 3, gl.FLOAT, false, 0, 0);
-    const tx = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tx);
-    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.useProgram(L.p); gl.uniform1i(L.uMatcap, 0); gl.useProgram(B.p); gl.uniform1i(B.uMatcap, 0);
-    gl.enable(gl.DEPTH_TEST);
-    pronto = true; aviso.classList.add('fim');
-  });
-}
-if (falhou) { aviso.classList.add('fim'); tela.style.display = 'none'; }
-
-let escalaForcada = 0, dpr = 1;
-function ajustaTamanho() {
-  dpr = escalaForcada || Math.min(devicePixelRatio || 1, 2);
-  const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
-  if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
-}
-addEventListener('resize', ajustaTamanho); ajustaTamanho();
-
-// ---------- Matrizes ----------
-function perspectiva(fovy, asp, n, f) { const t = 1 / Math.tan(fovy / 2); return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]); }
-const VISTA = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, -4.6, 1]);
-function rot(ay, ax) {   // R = rotY(ay) * rotX(ax), em colunas
-  const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
-  const m = [[cy, sy * sx, sy * cx], [0, cx, -sx], [-sy, cy * sx, cy * cx]];   // linhas
-  return m;
-}
-const colunas = m => new Float32Array([m[0][0], m[1][0], m[2][0], m[0][1], m[1][1], m[2][1], m[0][2], m[1][2], m[2][2]]);
-const transpAplica = (m, v) => [m[0][0] * v[0] + m[1][0] * v[1] + m[2][0] * v[2], m[0][1] * v[0] + m[1][1] * v[1] + m[2][1] * v[2], m[0][2] * v[0] + m[1][2] * v[1] + m[2][2] * v[2]];
-
-// ---------- Página ----------
-const cursor = document.getElementById('cursor'), contador = document.getElementById('contador');
-const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('visivel')), { threshold: .25 });
-document.querySelectorAll('.aparece').forEach(el => io.observe(el));
-let ultimaCor = '', alvo = 0, atual = 0, mx = .15, my = 0, px = .15, py = 0, cxs = innerWidth * .65, cys = innerHeight * .5, ultimo = performance.now();
-addEventListener('scroll', () => { alvo = scrollY / innerHeight; }, { passive: true });
-addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
-const suave = t => t * t * (3 - 2 * t);
-const lim = (v, a, b) => Math.max(a, Math.min(b, v));
-const mist = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-const css = c => `rgb(${c.map(v => Math.round(v * 255))})`;
-
-function laco() {
-  const agora = window.__tempo ?? performance.now();
-  const dt = window.__gravando ? 1 / 60 : Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
-  if (!window.__gravando) atual += (alvo - atual) * (1 - Math.exp(-dt * 6));
-  const k = 1 - Math.exp(-dt * 9); px += (mx - px) * k; py += (my - py) * k;
-  const s = lim(atual, 0, ETAPAS.length - 1);
-  const i = Math.min(Math.floor(s), ETAPAS.length - 2), f = s - i, g = suave(lim((f - 0.12) / 0.76, 0, 1));
-  const a = ETAPAS[i], b = ETAPAS[i + 1];
-  const tempo = agora / 1000;
-
-  const fundo = mist(a.cFundo, b.cFundo, g), tinta = mist(a.cTinta, b.cTinta, g);
-  // Só mexe no estilo da página quando a cor muda de fato (evita recalcular o CSS a cada quadro)
-  const chave = css(fundo) + css(tinta);
-  if (chave !== ultimaCor) {
-    ultimaCor = chave;
-    document.body.style.background = css(fundo);
-    const raiz = document.documentElement.style;
-    raiz.setProperty('--tinta', css(tinta)); raiz.setProperty('--fundo', css(fundo)); raiz.setProperty('--acento', css(mist(a.cAcento, b.cAcento, g)));
-  }
-
-  // Cursor visível (aparece também no vídeo de demonstração)
-  cxs = (px + .5) * innerWidth; cys = (py + .5) * innerHeight;
-  if (!mobile) cursor.style.transform = `translate(${cxs}px, ${cys}px)`;
-  const op = (1 - suave(lim(s / 0.5, 0, 1))).toFixed(3);
-  if (contador.style.opacity !== op) contador.style.opacity = op;
-
-  if (pronto) {
-    gl.viewport(0, 0, tela.width, tela.height);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const asp = tela.width / tela.height;
-    const P = perspectiva(28 * Math.PI / 180, asp, 0.5, 20);
-    const lx = mobile ? MOB[i][0] + (MOB[i + 1][0] - MOB[i][0]) * g : a.x + (b.x - a.x) * g;
-    const ly = mobile ? MOB[i][1] + (MOB[i + 1][1] - MOB[i][1]) * g : a.y + (b.y - a.y) * g;
-    const le = mobile ? MOB[i][2] + (MOB[i + 1][2] - MOB[i][2]) * g : a.esc + (b.esc - a.esc) * g;
-    const desl = [lx * 2 / 1, ly * 2 + Math.sin(tempo * 0.9) * 0.01];
-    const abre = a.abre + (b.abre - a.abre) * g;
-    const R = rot(tempo * 0.15 + s * 1.1 + px * 0.6, 0.3 + py * 0.5);
-    const dir = transpAplica(R, (() => { const d = mist(a.dir, b.dir, g); const l = Math.hypot(...d); return d.map(v => v / l); })());
-    // No celular não há mouse: um "cursor invisível" passeia pela esfera
-    const mouse = mobile ? [desl[0] + Math.cos(tempo * 0.8) * 0.35 * le, desl[1] + Math.sin(tempo * 1.1) * 0.25 * le] : [px * 2, -py * 2];
-
-    gl.useProgram(L.p); gl.bindVertexArray(L.vao);
-    gl.uniformMatrix4fv(L.uV, false, VISTA); gl.uniformMatrix4fv(L.uP, false, P); gl.uniformMatrix3fv(L.uR, false, colunas(R));
-    gl.uniform1f(L.uEsc, le); gl.uniform1f(L.uAbre, abre); gl.uniform1f(L.uTempo, tempo); gl.uniform1f(L.uMouseF, 1);
-    gl.uniform1f(L.uAsp, asp); gl.uniform1f(L.uMix, g); gl.uniform3fv(L.uDir, dir);
-    gl.uniform2fv(L.uMouse, mouse); gl.uniform2fv(L.uDesl, desl);
-    gl.uniform3fv(L.uTonsA, a.cTons); gl.uniform3fv(L.uTonsB, b.cTons); gl.uniform3fv(L.uDentro, mist(a.cDentro, b.cDentro, g));
-    gl.drawArrays(gl.TRIANGLES, 0, nVert);
-
-    // Núcleo de vidro escuro e três bolas pretas em órbita (como na referência)
-    gl.useProgram(B.p); gl.bindVertexArray(B.vao);
-    gl.uniformMatrix4fv(B.uV, false, VISTA); gl.uniformMatrix4fv(B.uP, false, P); gl.uniform2fv(B.uDesl, desl);
-    const bolas = [[[0, 0, 0], 0.6 * le, mist(a.cDentro, b.cDentro, g).map(v => v * 1.6)]];
-    for (let n = 0; n < 3; n++) {
-      const ang = tempo * (0.35 + n * 0.08) + n * 2.1, raio = (1.32 + n * 0.12 + abre * 0.5) * le;
-      bolas.push([[Math.cos(ang) * raio, (n - 1) * 0.42 * le + Math.sin(ang * 0.7) * 0.12, Math.sin(ang) * raio], (0.16 + n * 0.035) * le, [0.03, 0.03, 0.035]]);
-    }
-    bolas.forEach(([pos, r, cor]) => { gl.uniform3fv(B.uPosBola, pos); gl.uniform1f(B.uRaioBola, r); gl.uniform3fv(B.uCorBola, cor); gl.drawArrays(gl.TRIANGLES, 0, nBola); });
-  }
-  if (!window.__gravando) requestAnimationFrame(laco);
-}
-laco();
-
-window.__quadrosProntos = () => pronto || falhou;
-window.__desenharEm = (posRolagem, tempoMs, cursorX, cursorY) => {
-  if (!window.__gravando) { escalaForcada = 2; ajustaTamanho(); }
-  window.__gravando = true; window.__tempo = tempoMs; document.body.classList.add('gravando');
-  scrollTo(0, posRolagem * innerHeight); alvo = atual = posRolagem;
-  if (cursorX !== undefined) { mx = cursorX / innerWidth - .5; my = cursorY / innerHeight - .5; }
-  laco();
-};
-</script>
+<script src="motor.js?v=2"></script>
 </body>
 </html>
