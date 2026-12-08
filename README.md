@@ -5,6 +5,7 @@ São 10 sites conceito, cada um com um estilo de design diferente. Todos foram f
 | # | Site | Estilo | Status |
 |---|---|---|---|
 | 02 | [Órbita: cartão de crédito](02-cartao-3d/) | Cartão de metal (cobre, cromo negro e titânio) que gira com a rolagem, 192 quadros por material e rolagem fluida | ✅ |
+| 03 | [Passo: tênis de corrida](03-tenis/) | Tênis modelado por código no Blender e desenhado em tempo real (WebGL2): gira, troca de cor e se desmonta em 6 peças com a rolagem, com tricô, costura e espuma calculados no shader | ✅ |
 | 04 | [Lasca: estúdio criativo](04-estudio-esfera/) | Esfera de 420 lascas em tempo real (WebGL2 + matcap do Blender) que se levantam com o mouse e se abrem com a rolagem, com uma paleta de 4 tons por etapa | ✅ |
 | 06 | [Nexo: nanomedicina](06-particulas/) | 16 mil nanopartículas de vidro em tempo real (WebGL2 + sprite do Blender) que se reorganizam com a rolagem: cápsula, célula, DNA e anel, cada etapa com sua paleta | ✅ |
 | 09 | [Rota: fintech global](09-globo-fintech/) | Globo de pontos em tempo real (WebGL2 + matcap do Blender), rotas que se desenham com a rolagem e uma paleta por etapa | ✅ |

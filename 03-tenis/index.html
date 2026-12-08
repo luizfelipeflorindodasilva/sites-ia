@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passo Aero 01 — tênis de corrida</title>
+<meta name="description" content="Passo Aero 01: projeto conceito de lançamento de tênis, com o modelo 3D feito no Blender e desenhado em tempo real (WebGL2). Role para girar, trocar de cor e desmontar o tênis.">
+<meta property="og:image" content="poster.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+  :root { --tinta: #1d0f0a; --acento: #d93a1f; --fundo: #f4e4d8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scrollbar-width: none; }
+  html::-webkit-scrollbar { display: none; }
+  body { font-family: Archivo, system-ui, sans-serif; background: var(--fundo); color: var(--tinta); overflow-x: hidden; }
+  canvas#cena { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; pointer-events: none; }
+  #reserva { position: fixed; z-index: 1; width: min(70vw, 1100px); right: 0; top: 50%; transform: translateY(-50%); display: none; }
+  header { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 22px 4vw; color: var(--tinta); font-size: 13px; font-weight: 500; }
+  .logo { font-weight: 900; font-stretch: 125%; font-size: 22px; letter-spacing: -.02em; text-transform: uppercase; display: flex; gap: 10px; align-items: center; }
+  .logo i { display: inline-block; width: 26px; height: 10px; border-radius: 99px; background: var(--acento); transform: skewX(-20deg); }
+  nav { display: flex; gap: 30px; align-items: center; }
+  nav a { color: inherit; text-decoration: none; }
+  .botao { background: var(--tinta); color: var(--fundo) !important; padding: 11px 20px; border-radius: 99px; font-weight: 700; }
+  main { position: relative; z-index: 2; }
+  section { min-height: 100vh; display: flex; align-items: center; padding: 0 6vw; position: relative; }
+  .direita { justify-content: flex-end; }
+  .texto { max-width: 520px; }
+  .rotulo { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; font-weight: 700; margin-bottom: 18px; display: flex; gap: 12px; align-items: center; }
+  .rotulo b { color: var(--acento); }
+  h1, h2 { font-weight: 900; font-stretch: 118%; text-transform: uppercase; letter-spacing: -.035em; line-height: .88; }
+  h1 { font-size: clamp(54px, 6.6vw, 128px); }
+  h2 { font-size: clamp(38px, 4vw, 74px); }
+  h1 em, h2 em { font-style: italic; color: var(--acento); }
+  p { margin-top: 22px; font-size: 17px; line-height: 1.6; opacity: .82; max-width: 430px; }
+  .acoes { display: flex; gap: 14px; margin-top: 32px; flex-wrap: wrap; }
+  .acoes a, .acoes button { text-decoration: none; font: inherit; font-weight: 700; font-size: 15px; padding: 15px 26px; border-radius: 99px; color: inherit; cursor: pointer; background: none; }
+  .cheio { background: var(--tinta) !important; color: var(--fundo) !important; border: 0; }
+  .borda { border: 1.5px solid currentColor; }
+  .numeros { display: grid; grid-template-columns: repeat(3, auto); gap: 34px; margin-top: 34px; }
+  .numeros strong { display: block; font-weight: 900; font-stretch: 112%; font-size: clamp(34px, 3.2vw, 56px); letter-spacing: -.03em; }
+  .numeros span { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+  .lista { list-style: none; margin-top: 28px; border-top: 1px solid currentColor; }
+  .lista li { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 14px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 30%, transparent); font-size: 16px; }
+  .lista li strong { font-weight: 800; font-stretch: 110%; font-size: 19px; text-transform: uppercase; letter-spacing: -.01em; }
+  .lista li span { font-size: 13px; opacity: .65; }
+  .topo { align-items: flex-start; padding-top: 16vh; }
+  .final { flex-direction: column; justify-content: flex-end; text-align: center; padding-bottom: 7vh; }
+  .final .texto { max-width: 860px; }
+  .final p { margin-left: auto; margin-right: auto; }
+  .cores { display: flex; gap: 12px; justify-content: center; margin-top: 26px; }
+  .cores button { display: flex; align-items: center; gap: 9px; border: 1.5px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 99px; padding: 8px 15px 8px 9px; font: inherit; font-size: 14px; font-weight: 600; color: inherit; background: color-mix(in srgb, var(--fundo) 60%, transparent); cursor: pointer; transition: border-color .3s; }
+  .cores button i { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+  .cores button.ativo { border-color: currentColor; }
+  .preco { font-weight: 900; font-stretch: 112%; font-size: 30px; margin-top: 22px; }
+  .final .acoes { justify-content: center; margin-top: 18px; }
+  .conceito { margin-top: 16px; font-size: 12px; opacity: .55; }
+  .peca { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; opacity: 0; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--tinta); white-space: nowrap; will-change: transform, opacity; }
+  .peca::before { content: ""; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--acento); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acento) 25%, transparent); }
+  .peca::after { content: ""; order: -1; }
+  .peca span { padding-left: 8px; border-left: 1.5px solid var(--acento); }
+  .selo { position: fixed; left: 4vw; bottom: 24px; z-index: 5; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--tinta); opacity: .7; display: flex; gap: 10px; align-items: center; font-weight: 600; }
+  .selo i { width: 7px; height: 7px; border-radius: 50%; background: var(--acento); box-shadow: 0 0 10px var(--acento); }
+  .contador { position: fixed; right: 4vw; bottom: 22px; z-index: 5; font-weight: 800; font-stretch: 112%; font-size: 13px; color: var(--tinta); }
+  .contador b { color: var(--acento); }
+  .cursor { position: fixed; z-index: 6; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 1.5px solid var(--tinta); pointer-events: none; will-change: transform; }
+  .carregando { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #f4e4d8; transition: opacity .7s; font-size: 12px; letter-spacing: .3em; font-weight: 700; color: #1d0f0a; }
+  .carregando span { display: block; margin-top: 14px; height: 2px; background: #1d0f0a; width: 0; transition: width .3s; }
+  .carregando.fim { opacity: 0; pointer-events: none; }
+  .aparece { opacity: 0; transform: translateY(36px); transition: opacity .9s ease, transform .9s ease; will-change: opacity, transform; }
+  .aparece.visivel { opacity: 1; transform: none; }
+  .gravando .aparece { transition: none; opacity: 1; transform: none; }
+  .gravando .carregando { display: none; }
+  .video p, .video .lista, .video .numeros, .video .acoes:not(.final .acoes), .video .rotulo { display: none !important; }
+  .video section { padding-bottom: 6vh !important; }
+  .video .peca { font-size: 13px !important; }
+  @media (max-width: 900px) {
+    nav a:not(.botao) { display: none; }
+    section, .direita, .topo { height: 100vh; min-height: 0; overflow: hidden; align-items: flex-end; justify-content: flex-start; padding-top: 0; padding-bottom: 9vh; }
+    .final { padding-bottom: 7vh; justify-content: flex-end; }
+    h1 { font-size: 12vw; } h2 { font-size: 9.4vw; }
+    p { font-size: 15px; margin-top: 12px; }
+    .acoes { margin-top: 20px; } .numeros { gap: 18px; margin-top: 16px; } .numeros strong { font-size: 28px; }
+    .lista { margin-top: 14px; } .lista li { padding: 8px 0; } .lista li strong { font-size: 15px; }
+    .cores { flex-wrap: wrap; gap: 8px; } .cores button { padding: 6px 12px 6px 7px; font-size: 13px; }
+    .peca { font-size: 10px; }
+    .cursor, .selo { display: none; }
+    #reserva { width: 100vw; top: 10vh; transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="carregando" id="carregando"><div>AMARRANDO O CADARÇO<span id="barra"></span></div></div>
+<canvas id="cena"></canvas>
+<img id="reserva" src="poster.webp" alt="Tênis Passo Aero 01 branco com recortes laranja e solado cor de mel">
+<header>
+  <div class="logo"><i></i>Passo</div>
+  <nav><a href="#amortecimento">Amortecimento</a><a href="#pecas">Por dentro</a><a href="#tricô">Tricô</a><a class="botao" href="#cores">Pré-venda</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <div class="texto" style="max-width:660px">
+      <div class="rotulo aparece"><b>●</b> Passo Aero 01 · lançamento</div>
+      <h1 class="aparece">Leve como o <em>próximo</em> passo.</h1>
+      <p class="aparece">Um tênis de corrida para o dia a dia: espuma macia, cabedal em tricô e 238 gramas. Role para dar uma volta nele.</p>
+      <div class="acoes aparece"><a class="cheio" href="#cores">Escolher o meu</a><a class="borda" href="#pecas">Ver por dentro</a></div>
+    </div>
+  </section>
+  <section class="direita" id="amortecimento">
+    <div class="texto aparece">
+      <div class="rotulo"><b>01</b> Amortecimento</div>
+      <h2>Espuma que <em>devolve</em> a energia.</h2>
+      <p>A entressola é mais alta no calcanhar e esculpida nas laterais. Cada passada afunda, segura e empurra de volta.</p>
+      <div class="numeros"><div><strong>34 mm</strong><span>no calcanhar</span></div><div><strong>8 mm</strong><span>de queda</span></div><div><strong>238 g</strong><span>no 41</span></div></div>
+    </div>
+  </section>
+  <section class="topo" id="pecas">
+    <div class="texto aparece">
+      <div class="rotulo"><b>02</b> Por dentro</div>
+      <h2>Seis peças. <em>Nada</em> sobrando.</h2>
+      <p>Solado, espuma, tricô, recortes, língua e cadarço. Cada camada tem uma função e nenhuma está ali só para enfeitar.</p>
+    </div>
+  </section>
+  <section class="direita" id="tricô" style="justify-content:flex-start">
+    <div class="texto aparece">
+      <div class="rotulo"><b>03</b> Cabedal</div>
+      <h2>Tricô que <em>respira</em>.</h2>
+      <ul class="lista">
+        <li><strong>Malha em V</strong><span>abre onde o pé esquenta</span></li>
+        <li><strong>Recortes costurados</strong><span>firmeza no calcanhar e no bico</span></li>
+        <li><strong>Gola acolchoada</strong><span>sem bolha no tornozelo</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="final" id="cores">
+    <div class="texto aparece">
+      <div class="rotulo" style="justify-content:center"><b>04</b> Pré-venda</div>
+      <h2>Escolha <em>a sua</em> cor.</h2>
+      <div class="cores">
+        <button data-cor="0" class="ativo" style="--a:#ece7de;--b:#e5412a"><i></i>Brasa</button>
+        <button data-cor="1" style="--a:#1d2b4a;--b:#1fb5a3"><i></i>Oceano</button>
+        <button data-cor="2" style="--a:#1a1a1c;--b:#c6f73a"><i></i>Volt</button>
+        <button data-cor="3" style="--a:#c9ab86;--b:#7a4a2b"><i></i>Areia</button>
+      </div>
+      <div class="preco">R$ 799</div>
+      <div class="acoes"><a class="cheio" href="#">Garantir o meu</a></div>
+      <div class="conceito">Projeto conceito de portfólio. A Passo não é uma marca real e o tênis não está à venda.</div>
+    </div>
+  </section>
+</main>
+<div class="peca"><span>Solado de borracha</span></div>
+<div class="peca"><span>Entressola de espuma</span></div>
+<div class="peca"><span>Cabedal em tricô</span></div>
+<div class="peca"><span>Recortes costurados</span></div>
+<div class="peca"><span>Língua acolchoada</span></div>
+<div class="peca"><span>Cadarço e ilhoses</span></div>
+<div class="selo"><i></i><span id="nome-cor">Cor: Brasa</span></div>
+<div class="contador" id="contador"><b>01</b> / 05</div>
+<div class="cursor" id="cursor"></div>
+<script src="motor.js?v=1"></script>
+</body>
+</html>

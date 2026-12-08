@@ -1,0 +1,6 @@
+[
+  {"nome": "Brasa", "cabedal": "#ece7de", "recorte": "#e5412a", "entressola": "#f3efe7", "borracha": "#b07034", "lingua": "#ece7de", "cadarco": "#f3f0e9", "ilhos": "#c8c8cc", "forro": "#2a2a2d", "gola": "#e5412a"},
+  {"nome": "Oceano", "cabedal": "#1d2b4a", "recorte": "#1fb5a3", "entressola": "#e9edf0", "borracha": "#1b1d22", "lingua": "#1d2b4a", "cadarco": "#e9edf0", "ilhos": "#c8c8cc", "forro": "#121726", "gola": "#1fb5a3"},
+  {"nome": "Volt", "cabedal": "#1a1a1c", "recorte": "#c6f73a", "entressola": "#202022", "borracha": "#c6f73a", "lingua": "#1a1a1c", "cadarco": "#c6f73a", "ilhos": "#2a2a2e", "forro": "#c6f73a", "gola": "#2a2a2c"},
+  {"nome": "Areia", "cabedal": "#c9ab86", "recorte": "#7a4a2b", "entressola": "#f1e6d3", "borracha": "#8a5a2e", "lingua": "#c9ab86", "cadarco": "#f1e6d3", "ilhos": "#b08a4a", "forro": "#5a3a24", "gola": "#7a4a2b"}
+]

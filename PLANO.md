@@ -38,5 +38,16 @@ Os vídeos de referência estão em `D:\reels-analise\videos`, e os painéis de 
 | 9 | Fintech com globo | @jorgedaweb (Build Smarter) | Globo 3D com rotas iluminadas |
 | 10 | Saúde com IA | @jorgedaweb (ADA) | Celular em destaque, gradiente quente e cards animados |
 
+## Temas novos dos sites 6 a 10 (08/12/2026)
+Os temas mudaram depois da análise de engajamento (`D:\linkedin-carreira\analise-engajamento-2026-12-08.md`). Agora são **produtos do dia a dia, com cara de comercial 3D**, como o suco do Pomar Vivo. Cada site mantém o efeito principal da pasta original.
+
+| Ordem | Pasta original | Tema novo | Efeito 3D |
+|---|---|---|---|
+| Site 6 | 03 (streetwear) | **Tênis**: lançamento de sneaker | O tênis gira e se desmonta em camadas (sola, entressola, cabedal, cadarço) com a rolagem, e troca de colorway |
+| Site 7 | 05 (fluido) | **Perfume**: frasco de vidro | Líquido com refração dentro do vidro, que balança com o mouse, e gotas e flores que trocam a cada fragrância |
+| Site 8 | 08 (seletor de paleta) | **Fone de ouvido**: configurador | Fone que gira, com cores e materiais trocados ao vivo e "explosão" das peças |
+| Site 9 | 01 (bebidas) | **Café especial** | O grão se abre, o café cai na xícara com vapor e crema, e a origem troca com o arraste |
+| Site 10 | 10 (saúde) | **Smartwatch** de saúde | Relógio em destaque, com pulseiras que trocam e cards de batimento e sono animados |
+
 ## Progresso
 Fica em `PROGRESSO.md`: um item por site, com status, data e o que falta.
