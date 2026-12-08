@@ -78,7 +78,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUv = p; v
 const FS_FUNDO = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 cor;
-uniform vec3 uFundo, uFundo2, uLuz; uniform float uForca, uTempo, uAsp; uniform vec2 uCentro, uMouse; uniform float uRaio;
+uniform vec3 uFundo, uFundo2, uLuz; uniform float uForca, uTempo, uAsp, uSimples; uniform vec2 uCentro, uMouse; uniform float uRaio;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float ruido(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
@@ -86,8 +86,8 @@ float fbm(vec2 p) { float v = 0., a = .5; for (int i = 0; i < 4; i++) { v += a *
 void main() {
   vec2 p = vec2((vUv.x - .5) * uAsp, vUv.y - .5);
   float t = uTempo * .05;
-  vec2 q = vec2(fbm(p * 1.4 + vec2(t, -t * .7)), fbm(p * 1.4 + vec2(-t * .8, t) + 3.3));
-  float n = fbm(p * 1.1 + q * 1.6 + uMouse * .25);
+  float n = .5 + .25 * p.x;
+  if (uSimples < .5) { vec2 q = vec2(fbm(p * 1.4 + vec2(t, -t * .7)), fbm(p * 1.4 + vec2(-t * .8, t) + 3.3)); n = fbm(p * 1.1 + q * 1.6 + uMouse * .25); }
   vec3 c = mix(uFundo, uFundo2, smoothstep(.25, .85, n) * .75);
   vec2 d = p - vec2(uCentro.x * uAsp, uCentro.y);
   float r = length(d) / max(uRaio, .05);
@@ -266,7 +266,12 @@ void main() {
 // ---------- WebGL ----------
 let gl = null;
 try { gl = tela.getContext('webgl2', { antialias: false, alpha: false, depth: false, premultipliedAlpha: true, preserveDrawingBuffer: gravando, powerPreference: 'high-performance' }); } catch (e) { gl = null; }
-let falhou = !gl || !gl.getExtension('EXT_color_buffer_float');
+let falhou = !gl;
+// sem cor de ponto flutuante (comum no Linux), a cena é desenhada já com a AgX aplicada, em 8 bits
+const hdr = !falhou && !!gl.getExtension('EXT_color_buffer_float');
+// 3D desenhado pelo processador (sem placa de vídeo liberada): versão leve
+const leve = !falhou && (() => { const i = gl.getExtension('WEBGL_debug_renderer_info');
+  const r = i ? gl.getParameter(i.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(r || ''); })();
 let pFundo, pCamada, pLasca, pNucleo, vaoL, vaoN, nL = 0, nN = 0, texAmb = null, pronto = false;
 function programa(vs, fs, attrs = []) {
   const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -280,9 +285,10 @@ function programa(vs, fs, attrs = []) {
 }
 if (!falhou) try {
   pFundo = programa(VS_TELA, FS_FUNDO);
-  pCamada = programa(VS_TELA, FS_CAMADA);
-  pLasca = programa(VS_LASCA, FS_LASCA, ['aPos', 'aNor', 'aCen', 'aEixo', 'aInfo', 'aBorda']);
-  pNucleo = programa(VS_NUCLEO, FS_NUCLEO, ['aPos']);
+  const ldr = (fs, de, para) => hdr ? fs : fs.replace('out vec4 saida;', 'out vec4 saida;' + GLSL_AGX).replace(de, para);
+  pCamada = programa(VS_TELA, hdr ? FS_CAMADA : FS_CAMADA.replace('cor = c.a > 1e-4 ? vec4(agx(c.rgb / c.a) * c.a, c.a) : vec4(0);', 'cor = c;'));
+  pLasca = programa(VS_LASCA, ldr(FS_LASCA, 'saida = vec4(a.rgb * a.a, a.a);', 'saida = vec4(agx(a.rgb) * a.a, a.a);'), ['aPos', 'aNor', 'aCen', 'aEixo', 'aInfo', 'aBorda']);
+  pNucleo = programa(VS_NUCLEO, ldr(FS_NUCLEO, 'saida = vec4(uNuc * uNucF * r, 1.0);', 'saida = vec4(agx(uNuc * uNucF * r), 1.0);'), ['aPos']);
 } catch (e) { console.error(e); falhou = true; }
 
 // ---------- Geometria: as mesmas lascas do Blender (Voronoi esférico de 420 células) ----------
@@ -347,29 +353,32 @@ function sobeAmbiente(img) {
 // ---------- Alvo da cena: quadrado HDR com 4x MSAA (o mesmo enquadramento quadrado do render) ----------
 let alvo = null;
 function montaAlvo(S) {
-  if (alvo && alvo.S === S) return;
+  if (alvo && alvo.S === S && alvo.q === qualidade) return;
   if (alvo) { gl.deleteFramebuffer(alvo.ms); gl.deleteRenderbuffer(alvo.c); gl.deleteRenderbuffer(alvo.d); gl.deleteFramebuffer(alvo.f); gl.deleteTexture(alvo.t); }
-  const amostras = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
+  const amostras = leve || qualidade > 1 ? 0 : Math.min(4, gl.getParameter(gl.MAX_SAMPLES)), FMT = hdr ? gl.RGBA16F : gl.RGBA8;
   const ms = gl.createFramebuffer(), c = gl.createRenderbuffer(), d = gl.createRenderbuffer();
-  gl.bindRenderbuffer(gl.RENDERBUFFER, c); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, amostras, gl.RGBA16F, S, S);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, c); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, amostras, FMT, S, S);
   gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, amostras, gl.DEPTH_COMPONENT24, S, S);
   gl.bindFramebuffer(gl.FRAMEBUFFER, ms);
   gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, c);
   gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
-  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, S, S);
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, FMT, S, S);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  alvo = { S, ms, c, d, f, t };
+  alvo = { S, ms, c, d, f, t, q: qualidade };
 }
+let qualidade = 0;   // 0 cheia; 1 e 2 baixam a resolução quando o computador não dá conta
+const ESCALA = [1, .72, .5];
+const reserva = document.getElementById('reserva');
 const ladoBase = (W, H, m) => m ? Math.min(W * 1.12, H * .62) : Math.min(H * 1.06, W * .62);
 function ajustaTamanho() {
-  const dpr = Math.min(devicePixelRatio || 1, gravando ? 2 : 1.75);
+  const dpr = Math.min(devicePixelRatio || 1, gravando ? 2 : leve ? .5 : 1.75) * (gravando ? 1 : ESCALA[qualidade]);
   tela.width = Math.round(innerWidth * dpr); tela.height = Math.round(innerHeight * dpr);
   if (!falhou) {
     const m = mobile(), maxEsc = m ? 1.05 : 1.08;
-    montaAlvo(Math.min(m ? 900 : 1600, Math.round(ladoBase(innerWidth, innerHeight, m) * maxEsc * dpr / 8) * 8));
+    montaAlvo(Math.min(leve ? 360 : m ? 900 : 1600, Math.round(ladoBase(innerWidth, innerHeight, m) * maxEsc * dpr / 8) * 8));
   }
 }
 
@@ -421,7 +430,7 @@ function quadro(dt) {
   poeVar('--fundo', fs < .5 ? A.fundo : B.fundo);   // o canvas cobre a página: trocar só na metade evita recalcular o estilo a cada quadro
   poeVar('--tinta', fs < .5 ? A.tinta : B.tinta); poeVar('--acento', fs < .5 ? A.acento : B.acento);
   const etapa = Math.round(p);
-  if (cache.etapa !== etapa) { cache.etapa = etapa; contador.innerHTML = `<b>0${etapa + 1}</b> / 05`; material.textContent = ETAPAS[etapa].mat + ' · tempo real'; }
+  if (cache.etapa !== etapa) { cache.etapa = etapa; contador.innerHTML = `<b>0${etapa + 1}</b> / 05`; material.textContent = ETAPAS[etapa].mat + (falhou ? ' · render Cycles' : ' · tempo real'); }
   const m = mobile();
   const la = m ? MOB[i0] : [A.x, A.y, A.esc], lb = m ? MOB[i0 + 1] : [B.x, B.y, B.esc];
   const px = la[0] + (lb[0] - la[0]) * fs, py = la[1] + (lb[1] - la[1]) * fs, escala = la[2] + (lb[2] - la[2]) * fs;
@@ -429,6 +438,11 @@ function quadro(dt) {
   const lado = ladoBase(W, H, m) * escala;
   const cxv = W / 2 + px * W + sx * 18, cyv = H / 2 - py * H + sy * 14;
 
+  if (falhou) {
+    document.body.style.background = css(fundo);
+    reserva.style.width = lado + 'px'; reserva.style.transform = `translate(${cxv - lado / 2}px, ${cyv - lado / 2}px)`;
+    return;
+  }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(0, 0, tela.width, tela.height);
   gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
@@ -437,7 +451,7 @@ function quadro(dt) {
   gl.uniform3fv(U.uFundo, fundo); gl.uniform3fv(U.uFundo2, fundo2); gl.uniform3fv(U.uLuz, luz);
   gl.uniform1f(U.uForca, A.forca + (B.forca - A.forca) * fs); gl.uniform1f(U.uTempo, agora / 1000); gl.uniform1f(U.uAsp, W / H);
   gl.uniform2f(U.uCentro, cxv / W - .5, .5 - cyv / H); gl.uniform2f(U.uMouse, sx, sy);
-  gl.uniform1f(U.uRaio, lado / H * .42); gl.uniform4f(U.uRet, 0, 0, 0, 0);
+  gl.uniform1f(U.uRaio, lado / H * .42); gl.uniform1f(U.uSimples, leve || qualidade > 1 ? 1 : 0); gl.uniform4f(U.uRet, 0, 0, 0, 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   if (!pronto) return;
 
@@ -492,8 +506,19 @@ function quadro(dt) {
   gl.disable(gl.BLEND);
   if (!m) cursor.style.transform = `translate(${ccx}px, ${ccy}px)`;
 }
+let amostrasDt = [];
 function laco(ts) {
-  const dt = Math.min(.05, (ts - ultimo) / 1000); ultimo = ts; agora = ts;
+  const dtReal = (ts - ultimo) / 1000;
+  const dt = Math.min(.05, dtReal); ultimo = ts; agora = ts;
+  // se a mediana dos quadros passar de 22 ms, baixa um degrau de qualidade (com a aba visível)
+  if (pronto && !gravando && !falhou && document.visibilityState === 'visible' && dtReal < .5) {
+    amostrasDt.push(dtReal);
+    if (amostrasDt.length >= 40 || (amostrasDt.length >= 6 && amostrasDt.reduce((a, b) => a + b, 0) > 1.5)) {
+      const med = amostrasDt.sort((a, b) => a - b)[amostrasDt.length >> 1]; amostrasDt = [];
+      if (med > .045 && qualidade === 2) semWebGL();   // nem na versão mais leve dá: a imagem fixa rola lisa
+      else if (med > .022 && qualidade < 2) { qualidade = med > .045 ? 2 : qualidade + 1; ajustaTamanho(); }
+    }
+  }
   if (!gravando) {
     if (prof) {   // ?prof: mede o tempo de CPU e de GPU de cada quadro
       const q = gl.createQuery(); gl.beginQuery(prof.ext.TIME_ELAPSED_EXT, q);
@@ -508,7 +533,8 @@ function laco(ts) {
 }
 
 // ---------- Início ----------
-function semWebGL() { falhou = true; document.getElementById('reserva').style.display = 'block'; tela.style.display = 'none'; aviso.classList.add('fim'); }
+function semWebGL() { falhou = true; Object.assign(reserva.style, { display: 'block', left: '0', top: '0', right: 'auto' }); tela.style.display = 'none'; aviso.classList.add('fim'); if (!rodando) { rodando = true; requestAnimationFrame(laco); } }
+let rodando = false;
 if (falhou) semWebGL();
 else {
   addEventListener('resize', ajustaTamanho); ajustaTamanho();
@@ -520,7 +546,7 @@ else {
     sobeGeometria(celulas); sobeAmbiente(img);
     pronto = true; aviso.classList.add('fim');
   }).catch(e => { console.error(e); semWebGL(); });
-  requestAnimationFrame(laco);
+  rodando = true; requestAnimationFrame(laco);
 }
 
 // ---------- Gravação do vídeo de demonstração (quadro a quadro, com relógio próprio) ----------
