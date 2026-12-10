@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Passo Aero 01 — tênis de corrida</title>
-<meta name="description" content="Passo Aero 01: projeto conceito de lançamento de tênis, com o modelo 3D feito no Blender e desenhado em tempo real (WebGL2). Role para girar, trocar de cor e desmontar o tênis.">
+<title>Passo Ar 01 — clássico de rua com ar visível</title>
+<meta name="description" content="Passo Ar 01: projeto conceito de lançamento de tênis, com um par real escaneado em 3D e desenhado em tempo real (WebGL2). Role para girar, ver a malha do escaneamento e trocar de cor.">
 <meta property="og:image" content="poster.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
@@ -92,43 +92,43 @@
 <body>
 <div class="carregando" id="carregando"><div>AMARRANDO O CADARÇO<span id="barra"></span></div></div>
 <canvas id="cena"></canvas>
-<img id="reserva" src="poster.webp" alt="Tênis Passo Aero 01 branco com recortes laranja e solado cor de mel">
+<img id="reserva" src="poster.webp" alt="Tênis Passo Ar 01 verde-oliva em camurça e tela, com entressola branca e janela de ar no calcanhar">
 <header>
   <div class="logo"><i></i>Passo</div>
-  <nav><a href="#amortecimento">Amortecimento</a><a href="#pecas">Por dentro</a><a href="#tricô">Tricô</a><a class="botao" href="#cores">Pré-venda</a></nav>
+  <nav><a href="#amortecimento">Amortecimento</a><a href="#escaneado">Escaneado</a><a href="#materiais">Materiais</a><a class="botao" href="#cores">Pré-venda</a></nav>
 </header>
 <main>
   <section class="hero">
     <div class="texto" style="max-width:660px">
-      <div class="rotulo aparece"><b>●</b> Passo Aero 01 · lançamento</div>
+      <div class="rotulo aparece"><b>●</b> Passo Ar 01 · lançamento</div>
       <h1 class="aparece">Leve como o <em>próximo</em> passo.</h1>
-      <p class="aparece">Um tênis de corrida para o dia a dia: espuma macia, cabedal em tricô e 238 gramas. Role para dar uma volta nele.</p>
-      <div class="acoes aparece"><a class="cheio" href="#cores">Escolher o meu</a><a class="borda" href="#pecas">Ver por dentro</a></div>
+      <p class="aparece">Um clássico de rua com ar visível no calcanhar, camurça e tela respirável. Role para dar uma volta nele.</p>
+      <div class="acoes aparece"><a class="cheio" href="#cores">Escolher o meu</a><a class="borda" href="#escaneado">Ver o escaneamento</a></div>
     </div>
   </section>
   <section class="direita" id="amortecimento">
     <div class="texto aparece">
       <div class="rotulo"><b>01</b> Amortecimento</div>
-      <h2>Espuma que <em>devolve</em> a energia.</h2>
-      <p>A entressola é mais alta no calcanhar e esculpida nas laterais. Cada passada afunda, segura e empurra de volta.</p>
-      <div class="numeros"><div><strong>34 mm</strong><span>no calcanhar</span></div><div><strong>8 mm</strong><span>de queda</span></div><div><strong>238 g</strong><span>no 41</span></div></div>
+      <h2>Ar que você <em>vê</em>.</h2>
+      <p>A bolsa de ar fica à mostra na janela do calcanhar. Cada passada comprime o ar, e ele devolve a energia no passo seguinte.</p>
+      <div class="numeros"><div><strong>34 mm</strong><span>no calcanhar</span></div><div><strong>10 mm</strong><span>de queda</span></div><div><strong>340 g</strong><span>no 41</span></div></div>
     </div>
   </section>
-  <section class="topo" id="pecas">
+  <section class="topo" id="escaneado">
     <div class="texto aparece">
-      <div class="rotulo"><b>02</b> Por dentro</div>
-      <h2>Seis peças. <em>Nada</em> sobrando.</h2>
-      <p>Solado, espuma, tricô, recortes, língua e cadarço. Cada camada tem uma função e nenhuma está ali só para enfeitar.</p>
+      <div class="rotulo"><b>02</b> Escaneado</div>
+      <h2>250 fotos. <em>Um</em> tênis de verdade.</h2>
+      <p>Este modelo veio de um par real, fotografado de todos os ângulos. Sem a cor, sobra a malha crua: cada costura e cada poro da camurça são geometria.</p>
     </div>
   </section>
-  <section class="direita" id="tricô" style="justify-content:flex-start">
+  <section class="direita" id="materiais" style="justify-content:flex-start">
     <div class="texto aparece">
-      <div class="rotulo"><b>03</b> Cabedal</div>
-      <h2>Tricô que <em>respira</em>.</h2>
+      <div class="rotulo"><b>03</b> Materiais</div>
+      <h2>Camurça que <em>envelhece</em> bem.</h2>
       <ul class="lista">
-        <li><strong>Malha em V</strong><span>abre onde o pé esquenta</span></li>
-        <li><strong>Recortes costurados</strong><span>firmeza no calcanhar e no bico</span></li>
-        <li><strong>Gola acolchoada</strong><span>sem bolha no tornozelo</span></li>
+        <li><strong>Camurça</strong><span>no bico, na base e no calcanhar</span></li>
+        <li><strong>Tela respirável</strong><span>nas laterais e no peito do pé</span></li>
+        <li><strong>Couro sintético</strong><span>nos reforços e nos ilhoses</span></li>
       </ul>
     </div>
   </section>
@@ -137,26 +137,24 @@
       <div class="rotulo" style="justify-content:center"><b>04</b> Pré-venda</div>
       <h2>Escolha <em>a sua</em> cor.</h2>
       <div class="cores">
-        <button data-cor="0" class="ativo" style="--a:#b8bcc3;--b:#ff3b3f"><i></i>Brasa</button>
-        <button data-cor="1" style="--a:#2a3b5c;--b:#1fb5a3"><i></i>Oceano</button>
-        <button data-cor="2" style="--a:#1c1c1e;--b:#c6f73a"><i></i>Volt</button>
-        <button data-cor="3" style="--a:#b48a5c;--b:#2f5d3a"><i></i>Areia</button>
+        <button data-cor="0" class="ativo" style="--a:#5a5e36;--b:#f2f2f2"><i></i>Oliva</button>
+        <button data-cor="1" style="--a:#2d3a52;--b:#f3f1ea"><i></i>Marinho</button>
+        <button data-cor="2" style="--a:#2c2c2e;--b:#4a4a4c"><i></i>Carvão</button>
+        <button data-cor="3" style="--a:#b4925f;--b:#efe4d0"><i></i>Areia</button>
       </div>
-      <div class="preco">R$ 799</div>
+      <div class="preco">R$ 899</div>
       <div class="acoes"><a class="cheio" href="#">Garantir o meu</a></div>
-      <div class="conceito">Projeto conceito de portfólio. A Passo não é uma marca real e o tênis não está à venda.</div>
+      <div class="conceito">Projeto conceito de portfólio. A Passo não é uma marca real e o tênis não está à venda.<br>Modelo 3D: <a href="https://sketchfab.com/3d-models/nike-air-max-90-essentials-olive-green-feaf82967c5f44bd94aa774228d76d21" style="color:inherit">“Nike Air Max 90 Essentials Olive Green”</a>, de Andre Bond Sr., licença <a href="https://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC BY 4.0</a>. Logos removidos, malha reduzida e cores alteradas.</div>
     </div>
   </section>
 </main>
+<div class="peca"><span>Janela de ar</span></div>
+<div class="peca"><span>Tela respirável</span></div>
+<div class="peca"><span>Camurça no bico</span></div>
 <div class="peca"><span>Solado de borracha</span></div>
-<div class="peca"><span>Entressola de espuma</span></div>
-<div class="peca"><span>Cabedal em tricô</span></div>
-<div class="peca"><span>Recortes costurados</span></div>
-<div class="peca"><span>Língua acolchoada</span></div>
-<div class="peca"><span>Cadarço e ilhoses</span></div>
-<div class="selo"><i></i><span id="nome-cor">Cor: Brasa</span></div>
+<div class="selo"><i></i><span id="nome-cor">Cor: Oliva</span></div>
 <div class="contador" id="contador"><b>01</b> / 05</div>
 <div class="cursor" id="cursor"></div>
-<script src="motor.js?v=1"></script>
+<script src="motor.js?v=2"></script>
 </body>
 </html>

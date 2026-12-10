@@ -1,5 +1,5 @@
-// Passo Aero 01 em tempo real (WebGL2): o tênis do Blender (blender/forma.py), com a mesma luz de estúdio do render.
-// Tricô, costuras, espuma e solado são calculados no shader; a rolagem gira, aproxima, troca as cores e desmonta o tênis.
+// Passo Ar 01 em tempo real (WebGL2): um tênis escaneado por fotogrametria (malha e fotos reais), sem logos.
+// A rolagem gira, aproxima, mostra a malha crua do escaneamento e troca as cores tingindo a foto no shader.
 (() => {
 const tela = document.getElementById('cena');
 const aviso = document.getElementById('carregando'), barra = document.getElementById('barra');
@@ -14,15 +14,15 @@ const linear = c => c.map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) **
 // ---------- Etapas: pose do tênis, cores do fundo e da página ----------
 // yaw = giro, tilt = bico para cima, H = meia-altura do quadro (zoom), x/y = posição na tela, E = desmontagem, cor = paleta
 const ETAPAS = [
-  { yaw: -0.62, tilt: 0.16, roll: 0.0, H: 0.66, x: 0.22, y: 0.0, E: 0, cor: 0, fundo: '#f4e4d8', fundo2: '#eab9a3', luz: '#ff6a3c', tinta: '#1d0f0a', acento: '#d93a1f' },
-  { yaw: 0.0, tilt: 0.02, roll: 0.0, H: 0.64, x: -0.21, y: 0.02, E: 0, cor: 1, fundo: '#dbe9ee', fundo2: '#9fcfd6', luz: '#22c3b0', tinta: '#0a1a2e', acento: '#0e8f80' },
-  { yaw: -0.42, tilt: 0.10, roll: 0.0, H: 0.92, x: 0.16, y: 0.02, E: 1, cor: 2, fundo: '#101112', fundo2: '#23281a', luz: '#c6f73a', tinta: '#f2f5ea', acento: '#c6f73a' },
-  { yaw: -1.32, tilt: 0.10, roll: 0.06, H: 0.36, x: 0.26, y: 0.02, E: 0, cor: 3, fundo: '#efe3d0', fundo2: '#d9bf98', luz: '#ff9a3a', tinta: '#2a1a0c', acento: '#8a5226' },
-  { yaw: -0.45, tilt: 0.14, roll: 0.0, H: 0.60, x: 0.0, y: -0.17, E: 0, cor: -1, fundo: '#efebe6', fundo2: '#dcd3c8', luz: '#ff6a3c', tinta: '#16120f', acento: '#d93a1f' },
+  { yaw: -0.62, tilt: 0.16, roll: 0.0, H: 0.70, x: 0.22, y: 0.0, E: 0, cor: 0, fundo: '#ece8da', fundo2: '#cfcaa6', luz: '#b9b45a', tinta: '#1b1d10', acento: '#6b7a1f' },
+  { yaw: 0.0, tilt: 0.02, roll: 0.0, H: 0.66, x: -0.21, y: 0.02, E: 0, cor: 1, fundo: '#dbe4ee', fundo2: '#a9bfd8', luz: '#3a78d0', tinta: '#0a1a2e', acento: '#1f4fa0' },
+  { yaw: -0.42, tilt: 0.10, roll: 0.0, H: 0.86, x: 0.16, y: 0.02, E: 1, cor: 2, fundo: '#101112', fundo2: '#23262a', luz: '#c6f73a', tinta: '#f2f5ea', acento: '#c6f73a' },
+  { yaw: -0.95, tilt: 0.12, roll: 0.04, H: 0.46, x: 0.24, y: 0.02, E: 0, cor: 3, fundo: '#efe3d0', fundo2: '#d9bf98', luz: '#ff9a3a', tinta: '#2a1a0c', acento: '#8a5226' },
+  { yaw: -0.45, tilt: 0.14, roll: 0.0, H: 0.80, x: 0.0, y: -0.25, E: 0, cor: -1, fundo: '#efebe6', fundo2: '#dcd3c8', luz: '#b9b45a', tinta: '#16120f', acento: '#6b7a1f' },
 ];
 const MOB = [[0, -.20, 1.1], [0, -.20, 1.1], [0, -.14, 1.55], [0, -.20, .78], [0, -.24, 1.1]];   // x, y, H no celular
 const FUNDO_COR = [   // fundo da última etapa conforme a paleta escolhida
-  { fundo: '#f4e4d8', fundo2: '#eab9a3', luz: '#ff6a3c' }, { fundo: '#dbe9ee', fundo2: '#9fcfd6', luz: '#22c3b0' },
+  { fundo: '#ece8da', fundo2: '#cfcaa6', luz: '#b9b45a' }, { fundo: '#dbe4ee', fundo2: '#a9bfd8', luz: '#3a78d0' },
   { fundo: '#17181a', fundo2: '#2a3120', luz: '#c6f73a' }, { fundo: '#efe3d0', fundo2: '#d9bf98', luz: '#ff9a3a' }];
 const ease = x => { x = Math.min(1, Math.max(0, x)); return x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2; };
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -89,25 +89,21 @@ ${GLSL_AGX}
 void main() { vec4 c = texture(uCena, vUv); cor = c.a > 1e-4 ? vec4(agx(c.rgb / c.a) * c.a, c.a) : vec4(0); }`;
 
 const VS_TENIS = `#version 300 es
-layout(location = 0) in vec3 aPos; layout(location = 1) in vec3 aNor; layout(location = 2) in float aAO;
-layout(location = 3) in float aMasc; layout(location = 4) in vec2 aMat;
-uniform mat4 uVP, uM; uniform mat3 uR; uniform float uE; uniform vec3 uExp[6];
-out vec3 vP, vN, vO, vON; out float vAO, vMasc; flat out int vMat;
+layout(location = 0) in vec3 aPos; layout(location = 1) in vec3 aNor; layout(location = 2) in vec2 aUV;
+uniform mat4 uVP, uM; uniform mat3 uR;
+out vec3 vP, vN; out vec2 vUv, vUvB;
 void main() {
-  vec3 p = aPos / 30000.0; int pt = int(aMat.y + .5);
-  vec3 off = uExp[pt] * uE;
-  if (pt == 3) off += aNor * 0.04 * uE + vec3(0, 0, 0.05) * uE;            // os recortes descolam do cabedal
-  vO = p; vON = aNor;
-  vec4 w = uM * vec4(p + off, 1.0);
-  vP = w.xyz; vN = uR * aNor; vAO = mix(aAO, 1.0, uE * .7); vMasc = aMasc / 2000.0; vMat = int(aMat.x + .5);
+  vec3 p = aPos / 30000.0;
+  vec4 w = uM * vec4(p, 1.0);
+  vP = w.xyz; vN = uR * aNor; vUvB = aUV; vUv = vec2(aUV.x, 1.0 - aUV.y);
   gl_Position = uVP * w;
 }`;
 const FS_TENIS = `#version 300 es
 precision highp float;
-in vec3 vP, vN, vO, vON; in float vAO, vMasc; flat in int vMat;
-uniform vec3 uCam; uniform vec3 uCor[9];
+in vec3 vP, vN; in vec2 vUv, vUvB;
+uniform vec3 uCam, uTinta, uSola, uBalanco; uniform float uForca, uForcaSola, uBarro;
 uniform vec3 uLuzP[4], uLuzC[4]; uniform float uLuzR[4];
-uniform sampler2D uAmb; uniform float uDetalhe; uniform int uPassada;
+uniform sampler2D uAmb, uCorT, uNorT, uAoT; uniform float uDetalhe;
 out vec4 saida;
 const float PI = 3.14159265;
 vec3 amostra(float u, float v, float l) {
@@ -135,97 +131,45 @@ void luzes(vec3 P, vec3 N, vec3 V, float rough, out vec3 dif, out vec3 esp) {
     float cosL = max(dot(normalize(uLuzP[i]), L), 0.0);
     vec3 E = uLuzC[i] / (4.0 * PI * d2) * cosL;
     float NdL = max(dot(N, L), 0.0);
-    dif += E * (NdL * 0.85 + 0.15 * max(dot(N, L) * 0.5 + 0.5, 0.0) * 0.5) / PI;   // um pouco de luz "envolvente" (tecido)
+    dif += E * (NdL * 0.85 + 0.15 * max(dot(N, L) * 0.5 + 0.5, 0.0) * 0.5) / PI;
     float a2 = clamp(a + uLuzR[i] / (2.0 * d), 0.0, 1.0);
     vec3 H = normalize(L + V);
     float k = a * 0.5, G = NdL / (NdL * (1.0 - k) + k) * NdV / (NdV * (1.0 - k) + k);
     esp += E * NdL * ggx(max(dot(N, H), 0.0), a2) * (a * a) / (a2 * a2) * G / max(4.0 * NdL * NdV, 1e-3);
   }
 }
-// relevo a partir de uma altura h (em unidades do tênis) usando as derivadas de tela
-vec3 relevo(vec3 N, vec3 P, float h) {
-  vec3 dpx = dFdx(P), dpy = dFdy(P);
-  vec3 r1 = cross(dpy, N), r2 = cross(N, dpx); float det = dot(dpx, r1);
-  vec3 g = (dFdx(h) * r1 + dFdy(h) * r2) * sign(det);
-  return normalize(abs(det) * N - g);
-}
-float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float ruido(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-  return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + 1.), f.x), f.y); }
-vec2 plano(vec3 p, vec3 n) { vec3 a = abs(n); return a.z > max(a.x, a.y) ? p.xy : a.x > a.y ? p.yz : p.xz; }
-float chao(float x) { float a = clamp((x - 0.12) / 0.38, 0.0, 1.0), b = clamp((-x - 0.36) / 0.14, 0.0, 1.0); return 0.06 * a * a + 0.02 * b * b; }
 void main() {
-  if (vMasc < 0.0) discard;                        // furo da abertura, janela de ar e borda dos recortes
-  if ((vMat == 9) != (uPassada == 1)) discard;      // a bolsa de ar vai numa segunda passada, transparente
-  vec3 V = normalize(uCam - vP), N = normalize(vN);
+  vec3 V = normalize(uCam - vP), N0 = normalize(vN);
   bool dentro = !gl_FrontFacing;
-  if (dentro) N = -N;
-  if (vMat == 9) {                                  // bolsa de ar: plástico transparente, só reflexo e um véu
-    float NdV0 = max(dot(N, V), 1e-3), Fv = 0.04 + 0.96 * pow(1.0 - NdV0, 5.0);
-    vec3 dv, ev; luzes(vP, N, V, 0.03, dv, ev);
-    vec3 cv = (amb(reflect(-V, N), 0.0) + ev) * Fv + vec3(0.85, 0.92, 1.0) * 0.035 * amb(N, 4.0);
-    float av = clamp(0.08 + Fv * 0.9, 0.0, 1.0);
-    saida = vec4(cv, av); return;
-  }
-  int mat = dentro && (vMat == 0 || vMat == 4 || vMat == 1) ? 7 : vMat;
-  vec3 base = uCor[mat]; float rough = 0.8, metal = 0.0, coat = 0.0, sheen = 0.0;
-  float h = 0.0, oc = vAO;
-  vec2 q = plano(vO, vON);
-  float lim = uDetalhe;
-  if (mat == 0 || mat == 4 || mat == 7) {          // tricô: pontos em "V" em fileiras
-    vec2 k = q * (mat == 7 ? 300.0 : 210.0);
-    float fade = clamp(1.6 - fwidth(k.x) * 1.6, 0.0, 1.0) * lim;
-    float c = fract(k.x), r = fract(k.y + abs(c - 0.5) * 1.3);
-    float pt = sin(r * PI) * pow(sin(c * PI), 0.6);
-    h = pt * 0.0011 * fade;
-    base *= mix(1.0, 0.72 + 0.34 * pt, fade) * (0.94 + 0.12 * ruido(k * 0.08));
-    rough = 0.88; sheen = 0.35;
-  } else if (mat == 1 || mat == 8) {               // recortes: couro sintético com borda e costura
-    float borda = smoothstep(0.0, 0.0028, vMasc);
-    float linha = smoothstep(0.0009, 0.0002, abs(vMasc - 0.0052)) * step(0.45, fract(dot(vO, vec3(1.0, 0.35, 1.0)) * 330.0));
-    float fq = clamp(1.5 - fwidth(q.x * 600.0) * 1.5, 0.0, 1.0);
-    h = (ruido(q * 600.0) * 0.00005 * fq + borda * 0.0006 - linha * 0.0003) * lim;
-    base *= mix(0.55, 1.0, borda);
-    base = mix(base, uCor[5] * 0.9, linha * 0.85 * lim);
-    rough = mat == 8 ? 0.45 : 0.82; coat = mat == 8 ? 0.3 : 0.0; sheen = mat == 8 ? 0.0 : 0.45;   // camurça fosca; realce em couro
-  } else if (mat == 2) {                           // espuma da entressola, com dois sulcos esculpidos
-    float zr = vO.z - chao(vO.x);
-    float s1 = exp(-pow((zr - 0.040) / 0.0035, 2.0)), s2 = exp(-pow((zr - 0.058) / 0.0028, 2.0)) * smoothstep(0.1, -0.2, vO.x);
-    float lateral = 1.0 - abs(vON.z);
-    h = (-(s1 + s2 * 0.8) * 0.0016 * lateral + ruido(q * 1400.0) * 0.00008) * lim;
-    oc *= 1.0 - (s1 + s2) * 0.22 * lateral;
-    rough = 0.72; sheen = 0.15;
-    float aro = smoothstep(0.009, 0.006, vMasc) * lateral;       // moldura colorida em volta da janela de ar
-    base = mix(base, uCor[8], aro); rough = mix(rough, 0.45, aro);
-  } else if (mat == 3) {                           // borracha: gomos em losango embaixo
-    float emb = smoothstep(-0.3, -0.7, vON.z);
-    vec2 k = vec2(vO.x * 52.0 + vO.y * 40.0, vO.x * 52.0 - vO.y * 40.0);
-    float g = min(abs(fract(k.x) - 0.5), abs(fract(k.y) - 0.5));
-    float sulco = smoothstep(0.08, 0.02, g) * emb;
-    h = (-sulco * 0.0018 + ruido(q * 1800.0) * 0.00006) * lim;
-    base *= 1.0 - sulco * 0.45; oc *= 1.0 - sulco * 0.3;
-    rough = 0.62;
-  } else if (mat == 5) {                           // cadarço: trama fina
-    h = sin(dot(vO, vec3(900.0, 300.0, 900.0))) * 0.00012 * lim; rough = 0.8; sheen = 0.3;
-  } else if (mat == 6) { metal = 1.0; rough = 0.22; }
-  if (h != 0.0) N = relevo(N, vP, h);
+  if (dentro) N0 = -N0;
+  // mapa de normais do escaneamento (espaço tangente, sem tangentes: quadro pelas derivadas)
+  vec3 dp1 = dFdx(vP), dp2 = dFdy(vP); vec2 du1 = dFdx(vUvB), du2 = dFdy(vUvB);
+  vec3 p2 = cross(dp2, N0), p1 = cross(N0, dp1);
+  vec3 T = p2 * du1.x + p1 * du2.x, B = p2 * du1.y + p1 * du2.y;
+  float im = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
+  vec3 tn = texture(uNorT, vUv).xyz * 2.0 - 1.0; tn.xy *= uDetalhe * mix(1.0, 1.6, uBarro);
+  vec3 N = normalize(mat3(T * im, B * im, N0) * tn);
   if (dot(N, V) < 0.02) N = normalize(N + V * (0.02 - dot(N, V)));
+  // cor da foto, com o tom azulado da luz do escaneamento corrigido
+  vec3 t = texture(uCorT, vUv).rgb * uBalanco;
+  float l = dot(t, vec3(0.2126, 0.7152, 0.0722)), mx = max(t.r, max(t.g, t.b)), sat = (mx - min(t.r, min(t.g, t.b))) / max(mx, 1e-4);
+  float branco = smoothstep(0.16, 0.34, l) * (1.0 - smoothstep(0.18, 0.4, sat));      // entressola branca
+  float plastico = smoothstep(0.08, 0.2, t.b - t.r) * (1.0 - smoothstep(0.06, 0.16, l)); // bolha de ar
+  vec3 base = mix(t, uTinta * l / 0.045, uForca * (1.0 - branco) * (1.0 - plastico));
+  base = mix(base, uSola * l / 0.55, uForcaSola * branco);
+  base = clamp(base, 0.0, 0.95);
+  float rough = mix(0.84, 0.6, branco); rough = mix(rough, 0.18, plastico);
+  float oc = mix(texture(uAoT, vUv).r, 1.0, 0.25);
+  base = mix(base, vec3(0.5, 0.5, 0.52), uBarro); rough = mix(rough, 0.55, uBarro);
   float NdV = max(dot(N, V), 1e-3);
   vec3 R = reflect(-V, N);
-  vec3 F0 = mix(vec3(0.04), base, metal);
-  vec2 ab = envBRDF(rough, NdV); vec3 Fe = F0 * ab.x + ab.y;
+  vec2 ab = envBRDF(rough, NdV); vec3 Fe = vec3(0.04) * ab.x + ab.y;
   vec3 dif, esp; luzes(vP, N, V, rough, dif, esp);
   float ocE = mix(1.0, oc, 0.85), ocD = oc * oc;
   vec3 c = (amb(R, lodDe(rough)) * ocE + esp * mix(1.0, oc, 0.5)) * Fe;
-  vec3 albedo = base * (1.0 - metal);
-  c += albedo * (amb(N, 4.0) * ocD + dif * mix(1.0, oc, 0.6)) * (1.0 - Fe);
-  if (sheen > 0.0) c += base * sheen * pow(1.0 - NdV, 4.0) * amb(N, 3.0) * oc * 0.8;      // brilho de tecido na borda
-  if (coat > 0.0) {
-    vec2 cb = envBRDF(0.08, NdV); float Fc = (0.04 * cb.x + cb.y) * coat;
-    vec3 dc, ec; luzes(vP, N, V, 0.08, dc, ec);
-    c = c * (1.0 - Fc) + (amb(R, 0.6) * ocE + ec) * Fc;
-  }
-  if (dentro && vMat != 2) c *= 0.55;
+  c += base * (amb(N, 4.0) * ocD + dif * mix(1.0, oc, 0.6)) * (1.0 - Fe);
+  c += base * 0.35 * (1.0 - branco) * pow(1.0 - NdV, 4.0) * amb(N, 3.0) * oc * 0.8;   // brilho aveludado da camurça na borda
+  if (dentro) c *= 0.5;
   saida = vec4(c, 1.0);
 }`;
 
@@ -236,7 +180,7 @@ let falhou = !gl;
 const hdr = !falhou && !!gl.getExtension('EXT_color_buffer_float');
 const leve = !falhou && !gravando && (() => { const i = gl.getExtension('WEBGL_debug_renderer_info');
   const r = i ? gl.getParameter(i.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(r || ''); })();
-let pFundo, pCamada, pTenis, vao, nIdx = 0, texAmb = null, pronto = false, ANC = {};
+let pFundo, pCamada, pTenis, vao, nIdx = 0, texAmb = null, texCor = null, texNor = null, texAo = null, pronto = false, ALT = 0.5;
 function programa(vs, fs) {
   const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
   const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
@@ -248,21 +192,28 @@ function programa(vs, fs) {
 if (!falhou) try {
   pFundo = programa(VS_TELA, FS_FUNDO);
   pCamada = programa(VS_TELA, hdr ? FS_CAMADA : FS_CAMADA.replace('cor = c.a > 1e-4 ? vec4(agx(c.rgb / c.a) * c.a, c.a) : vec4(0);', 'cor = c;'));
-  pTenis = programa(VS_TENIS, hdr ? FS_TENIS : FS_TENIS.replace('out vec4 saida;', 'out vec4 saida;' + GLSL_AGX).replace('saida = vec4(c, 1.0);', 'saida = vec4(agx(c), 1.0);').replace('saida = vec4(cv, av);', 'saida = vec4(agx(cv) * av, av);'));
+  pTenis = programa(VS_TENIS, hdr ? FS_TENIS : FS_TENIS.replace('out vec4 saida;', 'out vec4 saida;' + GLSL_AGX).replace('saida = vec4(c, 1.0);', 'saida = vec4(agx(c), 1.0);'));
 } catch (e) { console.error(e); falhou = true; }
 
 function sobeMalha(buf, info) {
-  const nv = info.vertices, nt = info.triangulos;
+  const nv = info.vertices; nIdx = info.indices; ALT = info.max[2];
   vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(buf, 0, nv * 16), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.SHORT, false, 16, 0);
   gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 16, 6);
-  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.UNSIGNED_BYTE, true, 16, 9);
-  gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.BYTE, false, 16, 10);
-  gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 2, gl.UNSIGNED_BYTE, false, 16, 11);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(buf, nv * 16, nt * 3), gl.STATIC_DRAW);
-  nIdx = nt * 3; gl.bindVertexArray(null);
-  ANC = info.ancoras;
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.UNSIGNED_SHORT, true, 16, 10);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(buf, nv * 16, nIdx), gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+}
+function sobeTextura(img, srgb) {   // fotos do escaneamento, com mipmaps e filtro anisotrópico
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  const an = gl.getExtension('EXT_texture_filter_anisotropic');
+  if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  return t;
 }
 function sobeAmbiente(img) {
   texAmb = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, texAmb);
@@ -315,7 +266,7 @@ function modelo(yaw, tilt, roll, alt) {   // M = T(0,0,alt) · Rz(yaw) · Ry(-ti
   const cz = Math.cos(yaw), sz = Math.sin(yaw), cy = Math.cos(-tilt), sy = Math.sin(-tilt), cx = Math.cos(roll), sx = Math.sin(roll);
   const Rz = [[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]], Ry = [[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]], Rx = [[1, 0, 0], [0, cx, -sx], [0, sx, cx]];
   const m3 = (A, B) => A.map((r, i) => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
-  const R = m3(m3(Rz, Ry), Rx), c = [0, 0, -0.19];
+  const R = m3(m3(Rz, Ry), Rx), c = [0, 0, -ALT / 2];
   const t = [0, 1, 2].map(i => R[i][0] * c[0] + R[i][1] * c[1] + R[i][2] * c[2] + (i === 2 ? alt : 0));
   return { M: new Float32Array([R[0][0], R[1][0], R[2][0], 0, R[0][1], R[1][1], R[2][1], 0, R[0][2], R[1][2], R[2][2], 0, t[0], t[1], t[2], 1]),
     R3: new Float32Array([R[0][0], R[1][0], R[2][0], R[0][1], R[1][1], R[2][1], R[0][2], R[1][2], R[2][2]]), R, t };
@@ -327,14 +278,12 @@ const LUZES = [
   { p: [-3.2, -3.4, 3.6], w: 900, r: 1.5 }, { p: [1.5, -2.6, 3.2], w: 260, r: 1.0 },
   { p: [3.4, 2.8, 1.2], w: 1600, r: 0.8 }, { p: [-3.6, 2.4, -1.6], w: 1300, r: 0.8 }];
 const luzP = new Float32Array(LUZES.flatMap(l => l.p)), luzR = new Float32Array(LUZES.map(l => l.r)), luzC = new Float32Array(12);
-// deslocamento de cada peça no modo desmontado (em unidades do tênis)
-const EXP = new Float32Array([0, 0, -0.30, 0, 0, -0.15, 0, 0, 0.04, 0, 0, 0.04, -0.05, 0, 0.34, 0, 0, 0.21]);
-const ROTULOS = ['Solado de borracha', 'Entressola de espuma', 'Cabedal em tricô', 'Recortes com costura', 'Língua acolchoada', 'Cadarço e ilhoses'];
+// pontos das etiquetas na etapa "escaneamento" (coordenadas do tênis: x = bico, y = lado, z = cima)
+const ANC = [[-0.31, -0.16, 0.10], [0.05, -0.17, 0.20], [0.30, -0.14, 0.09], [-0.12, -0.15, 0.01]];
 
 // ---------- Cores ----------
 let PALETAS = [], escolhida = 0, corAtual = null;
-const CHAVES = ['cabedal', 'recorte', 'entressola', 'borracha', 'lingua', 'cadarco', 'ilhos', 'forro', 'gola'];
-const paletaLin = i => CHAVES.map(k => linear(hex(PALETAS[i][k])));
+const paletaVet = i => { const P = PALETAS[i]; return [...linear(hex(P.tinta)), P.forca, ...linear(hex(P.sola)), P.forcaSola]; };
 
 // ---------- Rolagem, mouse e textos ----------
 let alvoRol = 0, rol = 0, vel = 0, mx = 0, my = 0, sx = 0, sy = 0, cx = innerWidth / 2, cy = innerHeight / 2, ccx = cx, ccy = cy, temMouse = false;
@@ -364,18 +313,18 @@ function quadro(dt) {
   const fundo = misturaHsl(hex(fd(A, 'fundo')), hex(fd(B, 'fundo')), fs), fundo2 = misturaHsl(hex(fd(A, 'fundo2')), hex(fd(B, 'fundo2')), fs), luz = misturaHsl(hex(fd(A, 'luz')), hex(fd(B, 'luz')), fs);
   const escuro = p > 1.5 && p < 2.5 || (p > 3.5 && escolhida === 2);
   poeVar('--fundo', css(fundo)); poeVar('--tinta', escuro ? '#f2f5ea' : (fs < .5 ? A : B).tinta);
-  poeVar('--acento', p > 3.5 ? ['#d93a1f', '#0e8f80', '#c6f73a', '#8a5226'][escolhida] : (fs < .5 ? A : B).acento);
+  poeVar('--acento', p > 3.5 ? ['#6b7a1f', '#1f4fa0', '#c6f73a', '#8a5226'][escolhida] : (fs < .5 ? A : B).acento);
   const etapa = Math.round(p);
   const corEtapa = E => E.cor < 0 ? escolhida : E.cor;
   if (cache.etapa !== etapa || cache.esc !== escolhida) { cache.etapa = etapa; cache.esc = escolhida;
     contador.innerHTML = `<b>0${etapa + 1}</b> / 05`; if (PALETAS.length) nomeCor.textContent = 'Cor: ' + PALETAS[corEtapa(ETAPAS[etapa])].nome; }
   // paleta do tênis: mistura das duas etapas, suavizada no tempo (troca de cor pelo botão também desliza)
   if (PALETAS.length) {
-    const ca = paletaLin(corEtapa(A)), cb = paletaLin(corEtapa(B));
-    const alvoC = ca.map((c, i) => c.map((v, j) => lerp(v, cb[i][j], fs)));
-    if (!corAtual || (gravando && agora === 0)) corAtual = alvoC.map(c => c.slice());
+    const ca = paletaVet(corEtapa(A)), cb = paletaVet(corEtapa(B));
+    const alvoC = ca.map((v, i) => lerp(v, cb[i], fs));
+    if (!corAtual || (gravando && agora === 0)) corAtual = alvoC.slice();
     const k = 1 - Math.exp(-dt * 9);
-    corAtual.forEach((c, i) => c.forEach((v, j) => { c[j] = v + (alvoC[i][j] - v) * k; }));
+    corAtual.forEach((v, i) => { corAtual[i] = v + (alvoC[i] - v) * k; });
   }
   const m = mobile(), W = innerWidth, H = innerHeight, asp = W / H;
   const la = m ? MOB[i0] : [A.x, A.y, A.H], lb = m ? MOB[i0 + 1] : [B.x, B.y, B.H];
@@ -389,9 +338,9 @@ function quadro(dt) {
   const flutua = 0.012 * Math.sin(agora / 1300) + 0.05 * pulso + 0.04 * E;
   const cam = camera(Hq, asp, px * 2, -py * 2), mo = modelo(yaw, tilt, roll, flutua);
   // sombra no chão: o ponto do chão embaixo do tênis
-  const chao = projeta(cam.VP, [0, 0, -0.19 - 0.02]);
-  const largura = Math.abs(projeta(cam.VP, [0.5, 0, -0.21])[0] - projeta(cam.VP, [-0.5, 0, -0.21])[0]) * asp * 0.5;
-  const centroTela = projeta(cam.VP, aplica(mo, [0, 0, 0.17]));
+  const chao = projeta(cam.VP, [0, 0, -ALT / 2 - 0.02]);
+  const largura = Math.abs(projeta(cam.VP, [0.5, 0, -ALT / 2 - 0.02])[0] - projeta(cam.VP, [-0.5, 0, -ALT / 2 - 0.02])[0]) * asp * 0.5;
+  const centroTela = projeta(cam.VP, aplica(mo, [0, 0, ALT * 0.42]));
 
   if (falhou) {
     document.body.style.background = css(fundo);
@@ -414,16 +363,17 @@ function quadro(dt) {
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
   const T = pTenis.u; gl.useProgram(pTenis.p);
   gl.uniformMatrix4fv(T.uVP, false, cam.VP); gl.uniformMatrix4fv(T.uM, false, mo.M); gl.uniformMatrix3fv(T.uR, false, mo.R3);
-  gl.uniform1f(T.uE, E); gl.uniform3fv(T.uExp, EXP); gl.uniform3fv(T.uCam, cam.eye);
-  gl.uniform3fv(T.uCor, new Float32Array(corAtual.flat())); gl.uniform1f(T.uDetalhe, leve ? 0 : 1);
+  gl.uniform3fv(T.uCam, cam.eye); gl.uniform1f(T.uBarro, E); gl.uniform1f(T.uDetalhe, leve ? 0.6 : 1);
+  gl.uniform3f(T.uTinta, corAtual[0], corAtual[1], corAtual[2]); gl.uniform1f(T.uForca, corAtual[3]);
+  gl.uniform3f(T.uSola, corAtual[4], corAtual[5], corAtual[6]); gl.uniform1f(T.uForcaSola, corAtual[7]);
+  gl.uniform3f(T.uBalanco, 1.12, 1.03, 0.86);
   LUZES.forEach((l, i) => { luzC[i * 3] = luzC[i * 3 + 1] = luzC[i * 3 + 2] = l.w; });
   gl.uniform3fv(T.uLuzP, luzP); gl.uniform3fv(T.uLuzC, luzC); gl.uniform1fv(T.uLuzR, luzR);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texAmb); gl.uniform1i(T.uAmb, 0);
+  [texAmb, texCor, texNor, texAo].forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); });
+  gl.uniform1i(T.uAmb, 0); gl.uniform1i(T.uCorT, 1); gl.uniform1i(T.uNorT, 2); gl.uniform1i(T.uAoT, 3); gl.activeTexture(gl.TEXTURE0);
   gl.bindVertexArray(vao);
-  gl.uniform1i(T.uPassada, 0); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_INT, 0);
-  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-  gl.uniform1i(T.uPassada, 1); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_INT, 0);
-  gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
+  gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_INT, 0);
+  gl.bindVertexArray(null);
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, alvo.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, alvo.f);
   gl.blitFramebuffer(0, 0, alvo.W, alvo.H, 0, 0, alvo.W, alvo.H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, tela.width, tela.height);
@@ -434,8 +384,7 @@ function quadro(dt) {
   const vis = Math.max(0, (E - .6) / .4);
   rotulos.forEach((el, i) => {
     if (vis <= 0) { if (el.style.opacity !== '0') el.style.opacity = '0'; return; }
-    const a = ANC[i]; const o = [EXP[i * 3] * E, EXP[i * 3 + 1] * E, EXP[i * 3 + 2] * E];
-    const s = projeta(cam.VP, aplica(mo, [a[0] + o[0], a[1] + o[1] + (i === 3 ? -0.04 * E : 0), a[2] + o[2] + (i === 3 ? 0.05 * E : 0)]));
+    const s = projeta(cam.VP, aplica(mo, ANC[i]));
     el.style.opacity = vis.toFixed(3);
     el.style.transform = `translate(${((s[0] + 1) / 2 * W).toFixed(1)}px, ${((1 - s[1]) / 2 * H).toFixed(1)}px)`;
   });
@@ -460,14 +409,15 @@ let rodando = false;
 fetch('cores.json').then(r => r.json()).then(c => { PALETAS = c; if (falhou) semWebGL(); });
 if (!falhou) {
   addEventListener('resize', ajustaTamanho); ajustaTamanho();
-  let feitos = 0; const marca = () => { barra.style.width = (++feitos * 60) + 'px'; };
+  let feitos = 0; const marca = () => { barra.style.width = (++feitos * 36) + 'px'; };
   Promise.all([
     fetch('tenis.json').then(r => r.json()),
     fetch('tenis.bin').then(r => r.arrayBuffer()).then(b => { marca(); return b; }),
-    new Promise((ok, erro) => { const i = new Image(); i.onload = () => { marca(); ok(i); }; i.onerror = erro; i.src = 'ambiente.png'; }),
+    ...['ambiente.png', 'cor.jpg', 'normal.jpg', 'ao.jpg'].map(src => new Promise((ok, erro) => { const i = new Image(); i.onload = () => { marca(); ok(i); }; i.onerror = erro; i.src = src; })),
     fetch('cores.json').then(r => r.json()),
-  ]).then(([info, buf, img, cores]) => {
+  ]).then(([info, buf, img, cor, nor, ao, cores]) => {
     PALETAS = cores; sobeMalha(buf, info); sobeAmbiente(img);
+    texCor = sobeTextura(cor, true); texNor = sobeTextura(nor, false); texAo = sobeTextura(ao, false);
     pronto = true; aviso.classList.add('fim');
   }).catch(e => { console.error(e); semWebGL(); });
   rodando = true; requestAnimationFrame(laco);

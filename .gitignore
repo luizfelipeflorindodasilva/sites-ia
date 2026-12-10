@@ -20,3 +20,11 @@ dist/
 03-tenis/blender/ao.npy
 03-tenis/blender/poster.png
 03-tenis/blender/__pycache__/
+03-tenis/fonte/
+03-tenis/blender/real/*.png
+03-tenis/blender/real/*.exr
+03-tenis/blender/real/*.npy
+03-tenis/blender/real/*.blend
+03-tenis/blender/real/*.jpg
+03-tenis/blender/real/*.blend1
+03-tenis/blender/real/__pycache__/
