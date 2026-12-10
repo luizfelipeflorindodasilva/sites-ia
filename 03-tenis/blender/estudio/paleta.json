@@ -1,0 +1,10 @@
+[
+ {"id":"oliva","nome":"Oliva","tinta":null,"sola":"#f1eee6","forcaSola":0.85},
+ {"id":"carvao","nome":"Carvão","tinta":"#26262a","sola":"#34343a","forcaSola":0.92},
+ {"id":"marinho","nome":"Marinho","tinta":"#25324c","sola":"#f1efe8","forcaSola":0.85},
+ {"id":"areia","nome":"Areia","tinta":"#b39066","sola":"#efe3cd","forcaSola":0.6},
+ {"id":"bordo","nome":"Bordô","tinta":"#4c1820","sola":"#efe9df","forcaSola":0.85},
+ {"id":"terracota","nome":"Terracota","tinta":"#94482a","sola":"#f0e6d6","forcaSola":0.45},
+ {"id":"nevoa","nome":"Névoa","tinta":"#a9aeb1","sola":"#f4f4f2","forcaSola":0.85},
+ {"id":"mostarda","nome":"Mostarda","tinta":"#a57a2a","sola":"#f1e8d4","forcaSola":0.45}
+]
