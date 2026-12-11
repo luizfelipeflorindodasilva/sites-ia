@@ -1,32 +1,7 @@
 [
- [
-  "Site 6 de 10 · Passo, agora renderizado no Blender",
-  0.2,
-  2.8
- ],
- [
-  "Rolar a página roda o filme: 150 quadros em Cycles",
-  3.0,
-  6.0
- ],
- [
-  "Closes em tela cheia: camurça, ar e tela",
-  6.2,
-  9.2
- ],
- [
-  "Detalhes de estúdio, renderizados na minha GTX 1660",
-  10.4,
-  14.0
- ],
- [
-  "Da malha crua do escaneamento ao par pronto",
-  14.8,
-  16.9
- ],
- [
-  "8 cores, cada uma com giro de 360°",
-  17.6,
-  23.2
- ]
+  ["Site 6 de 10 · Passo, um tênis escaneado em 3D", 0.2, 2.6],
+  ["Um par real fotografado 250 vezes, sem logo", 2.8, 4.4],
+  ["Sem a cor: a malha crua do escaneamento", 4.6, 7.0],
+  ["Camurça e tela de verdade, girando ao vivo", 7.2, 9.8],
+  ["Escolha a cor: troca na hora", 10.0, 16.8]
 ]

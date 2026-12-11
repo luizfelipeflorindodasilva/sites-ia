@@ -3,167 +3,158 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Passo Ar 01 — edição de estúdio</title>
-<meta name="description" content="Passo Ar 01: projeto conceito de lançamento de tênis. Um par real escaneado em 3D, sem logos, renderizado em Cycles quadro a quadro. Role para o filme, arraste para girar e escolha entre 8 cores.">
+<title>Passo Ar 01 — clássico de rua com ar visível</title>
+<meta name="description" content="Passo Ar 01: projeto conceito de lançamento de tênis, com um par real escaneado em 3D e desenhado em tempo real (WebGL2). Role para girar, ver a malha do escaneamento e trocar de cor.">
 <meta property="og:image" content="poster.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@300..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=4">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+  :root { --tinta: #1d0f0a; --acento: #d93a1f; --fundo: #f4e4d8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scrollbar-width: none; }
+  html::-webkit-scrollbar { display: none; }
+  body { font-family: Archivo, system-ui, sans-serif; background: var(--fundo); color: var(--tinta); overflow-x: hidden; }
+  canvas#cena { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; pointer-events: none; }
+  #reserva { position: fixed; z-index: 1; width: min(70vw, 1100px); right: 0; top: 50%; transform: translateY(-50%); display: none; }
+  header { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 22px 4vw; color: var(--tinta); font-size: 13px; font-weight: 500; }
+  .logo { font-weight: 900; font-stretch: 125%; font-size: 22px; letter-spacing: -.02em; text-transform: uppercase; display: flex; gap: 10px; align-items: center; }
+  .logo i { display: inline-block; width: 26px; height: 10px; border-radius: 99px; background: var(--acento); transform: skewX(-20deg); }
+  nav { display: flex; gap: 30px; align-items: center; }
+  nav a { color: inherit; text-decoration: none; }
+  .botao { background: var(--tinta); color: var(--fundo) !important; padding: 11px 20px; border-radius: 99px; font-weight: 700; }
+  main { position: relative; z-index: 2; }
+  section { min-height: 100vh; display: flex; align-items: center; padding: 0 6vw; position: relative; }
+  .direita { justify-content: flex-end; }
+  .texto { max-width: 520px; }
+  .rotulo { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; font-weight: 700; margin-bottom: 18px; display: flex; gap: 12px; align-items: center; }
+  .rotulo b { color: var(--acento); }
+  h1, h2 { font-weight: 900; font-stretch: 118%; text-transform: uppercase; letter-spacing: -.035em; line-height: .88; }
+  h1 { font-size: clamp(54px, 6.6vw, 128px); }
+  h2 { font-size: clamp(38px, 4vw, 74px); }
+  h1 em, h2 em { font-style: italic; color: var(--acento); }
+  p { margin-top: 22px; font-size: 17px; line-height: 1.6; opacity: .82; max-width: 430px; }
+  .acoes { display: flex; gap: 14px; margin-top: 32px; flex-wrap: wrap; }
+  .acoes a, .acoes button { text-decoration: none; font: inherit; font-weight: 700; font-size: 15px; padding: 15px 26px; border-radius: 99px; color: inherit; cursor: pointer; background: none; }
+  .cheio { background: var(--tinta) !important; color: var(--fundo) !important; border: 0; }
+  .borda { border: 1.5px solid currentColor; }
+  .numeros { display: grid; grid-template-columns: repeat(3, auto); gap: 34px; margin-top: 34px; }
+  .numeros strong { display: block; font-weight: 900; font-stretch: 112%; font-size: clamp(34px, 3.2vw, 56px); letter-spacing: -.03em; }
+  .numeros span { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+  .lista { list-style: none; margin-top: 28px; border-top: 1px solid currentColor; }
+  .lista li { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 14px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 30%, transparent); font-size: 16px; }
+  .lista li strong { font-weight: 800; font-stretch: 110%; font-size: 19px; text-transform: uppercase; letter-spacing: -.01em; }
+  .lista li span { font-size: 13px; opacity: .65; }
+  .topo { align-items: flex-start; padding-top: 16vh; }
+  .final { flex-direction: column; justify-content: flex-end; text-align: center; padding-bottom: 7vh; }
+  .final .texto { max-width: 860px; }
+  .final p { margin-left: auto; margin-right: auto; }
+  .cores { display: flex; gap: 12px; justify-content: center; margin-top: 26px; }
+  .cores button { display: flex; align-items: center; gap: 9px; border: 1.5px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 99px; padding: 8px 15px 8px 9px; font: inherit; font-size: 14px; font-weight: 600; color: inherit; background: color-mix(in srgb, var(--fundo) 60%, transparent); cursor: pointer; transition: border-color .3s; }
+  .cores button i { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+  .cores button.ativo { border-color: currentColor; }
+  .preco { font-weight: 900; font-stretch: 112%; font-size: 30px; margin-top: 22px; }
+  .final .acoes { justify-content: center; margin-top: 18px; }
+  .conceito { margin-top: 16px; font-size: 12px; opacity: .55; }
+  .peca { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; opacity: 0; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--tinta); white-space: nowrap; will-change: transform, opacity; }
+  .peca::before { content: ""; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--acento); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acento) 25%, transparent); }
+  .peca::after { content: ""; order: -1; }
+  .peca span { padding-left: 8px; border-left: 1.5px solid var(--acento); }
+  .selo { position: fixed; left: 4vw; bottom: 24px; z-index: 5; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--tinta); opacity: .7; display: flex; gap: 10px; align-items: center; font-weight: 600; }
+  .selo i { width: 7px; height: 7px; border-radius: 50%; background: var(--acento); box-shadow: 0 0 10px var(--acento); }
+  .contador { position: fixed; right: 4vw; bottom: 22px; z-index: 5; font-weight: 800; font-stretch: 112%; font-size: 13px; color: var(--tinta); }
+  .contador b { color: var(--acento); }
+  .cursor { position: fixed; z-index: 6; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 1.5px solid var(--tinta); pointer-events: none; will-change: transform; }
+  .carregando { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #f4e4d8; transition: opacity .7s; font-size: 12px; letter-spacing: .3em; font-weight: 700; color: #1d0f0a; }
+  .carregando span { display: block; margin-top: 14px; height: 2px; background: #1d0f0a; width: 0; transition: width .3s; }
+  .carregando.fim { opacity: 0; pointer-events: none; }
+  .aparece { opacity: 0; transform: translateY(36px); transition: opacity .9s ease, transform .9s ease; will-change: opacity, transform; }
+  .aparece.visivel { opacity: 1; transform: none; }
+  .gravando .aparece { transition: none; opacity: 1; transform: none; }
+  .gravando .carregando { display: none; }
+  .video p, .video .lista, .video .numeros, .video .acoes:not(.final .acoes), .video .rotulo { display: none !important; }
+  .video section { padding-bottom: 6vh !important; }
+  .video .peca { font-size: 13px !important; }
+  @media (max-width: 900px) {
+    nav a:not(.botao) { display: none; }
+    section, .direita, .topo { height: 100vh; min-height: 0; overflow: hidden; align-items: flex-end; justify-content: flex-start; padding-top: 0; padding-bottom: 9vh; }
+    .final { padding-bottom: 7vh; justify-content: flex-end; }
+    h1 { font-size: 12vw; } h2 { font-size: 9.4vw; }
+    p { font-size: 15px; margin-top: 12px; }
+    .acoes { margin-top: 20px; } .numeros { gap: 18px; margin-top: 16px; } .numeros strong { font-size: 28px; }
+    .lista { margin-top: 14px; } .lista li { padding: 8px 0; } .lista li strong { font-size: 15px; }
+    .cores { flex-wrap: wrap; gap: 8px; } .cores button { padding: 6px 12px 6px 7px; font-size: 13px; }
+    .peca { font-size: 10px; }
+    .cursor, .selo { display: none; }
+    #reserva { width: 100vw; top: 10vh; transform: none; }
+  }
+</style>
 </head>
 <body>
-<div class="intro" id="intro">
-  <div class="intro-marca"><span>Passo</span><em>Ar 01</em></div>
-  <div class="intro-pe"><span>Edição de estúdio</span><span class="mono" id="intro-pct">000</span></div>
-  <i class="intro-linha" id="intro-linha"></i>
-</div>
-<div class="grao" aria-hidden="true"></div>
-<div class="cursor" id="cursor" aria-hidden="true"><i></i><span id="cursor-txt"></span></div>
-
-<header class="topo">
-  <a class="marca" href="#filme">Passo<sup>®</sup></a>
-  <nav>
-    <a href="#filme"><b>01</b> Filme</a>
-    <a href="#detalhes"><b>02</b> Detalhes</a>
-    <a href="#materia"><b>03</b> Matéria</a>
-    <a href="#atelier"><b>04</b> Atelier</a>
-  </nav>
-  <a class="sacola" href="#atelier">Sacola <span class="mono" id="sacola">(0)</span></a>
+<div class="carregando" id="carregando"><div>AMARRANDO O CADARÇO<span id="barra"></span></div></div>
+<canvas id="cena"></canvas>
+<img id="reserva" src="poster.webp" alt="Tênis Passo Ar 01 verde-oliva em camurça e tela, com entressola branca e janela de ar no calcanhar">
+<header>
+  <div class="logo"><i></i>Passo</div>
+  <nav><a href="#amortecimento">Amortecimento</a><a href="#escaneado">Escaneado</a><a href="#materiais">Materiais</a><a class="botao" href="#cores">Pré-venda</a></nav>
 </header>
-
 <main>
-  <!-- 01 · FILME: 150 quadros renderizados em Cycles, guiados pela rolagem -->
-  <section class="filme" id="filme">
-    <div class="palco">
-      <div class="gigante" id="gigante" aria-hidden="true">Ar&nbsp;01</div>
-      <canvas id="tela-filme" aria-label="Filme do tênis Passo Ar 01 girando conforme a rolagem"></canvas>
-      <div class="cap ativo" data-de="0" data-ate=".16">
-        <div class="micro"><i></i>Coleção 2027 · Edição de estúdio</div>
-        <h1 class="serif">O clássico de rua,<br><em>refeito em silêncio.</em></h1>
-        <p>Camurça, tela e ar à vista. Um par real, escaneado e fotografado em 250 ângulos, sem nenhuma marca.</p>
-        <div class="rolar"><span></span>Role para o filme</div>
-      </div>
-      <div class="cap" data-de=".18" data-ate=".36">
-        <div class="micro"><b>I</b> Perfil</div>
-        <h2 class="serif">Uma linha que<br><em>não envelhece.</em></h2>
-      </div>
-      <div class="cap cap-dir" data-de=".38" data-ate=".55">
-        <div class="micro"><b>II</b> Amortecimento</div>
-        <h2 class="serif">Ar à <em>vista</em>.</h2>
-        <dl class="ficha-mini"><div><dt>Calcanhar</dt><dd class="mono">34 mm</dd></div><div><dt>Queda</dt><dd class="mono">10 mm</dd></div></dl>
-      </div>
-      <div class="cap" data-de=".58" data-ate=".76">
-        <div class="micro"><b>III</b> Cabedal</div>
-        <h2 class="serif">Tela que respira,<br><em>camurça que assenta.</em></h2>
-      </div>
-      <div class="cap cap-fim" data-de=".8" data-ate="1.01">
-        <div class="micro"><b>IV</b> Atelier</div>
-        <h2 class="serif">Oito cores.<br><em>Um par seu.</em></h2>
-        <a class="botao" href="#atelier">Montar o meu <span>→</span></a>
-      </div>
-      <aside class="trilho" aria-hidden="true">
-        <span class="mono" id="quadro">f 000</span>
-        <i><b id="trilho-barra"></b></i>
-        <span class="mono">150</span>
-      </aside>
-      <div class="legenda-render mono" aria-hidden="true">Cycles · 80 amostras · 1600×900</div>
+  <section class="hero">
+    <div class="texto" style="max-width:660px">
+      <div class="rotulo aparece"><b>●</b> Passo Ar 01 · lançamento</div>
+      <h1 class="aparece">Leve como o <em>próximo</em> passo.</h1>
+      <p class="aparece">Um clássico de rua com ar visível no calcanhar, camurça e tela respirável. Role para dar uma volta nele.</p>
+      <div class="acoes aparece"><a class="cheio" href="#cores">Escolher o meu</a><a class="borda" href="#escaneado">Ver o escaneamento</a></div>
     </div>
   </section>
-
-  <!-- 02 · DETALHES: closes macro em galeria horizontal -->
-  <section class="detalhes" id="detalhes">
-    <div class="pino">
-      <div class="det-topo">
-        <div class="micro claro"><b>02</b> Detalhes</div>
-        <span class="mono" id="det-n">01 / 03</span>
+  <section class="direita" id="amortecimento">
+    <div class="texto aparece">
+      <div class="rotulo"><b>01</b> Amortecimento</div>
+      <h2>Ar que você <em>vê</em>.</h2>
+      <p>A bolsa de ar fica à mostra na janela do calcanhar. Cada passada comprime o ar, e ele devolve a energia no passo seguinte.</p>
+      <div class="numeros"><div><strong>34 mm</strong><span>no calcanhar</span></div><div><strong>10 mm</strong><span>de queda</span></div><div><strong>340 g</strong><span>no 41</span></div></div>
+    </div>
+  </section>
+  <section class="topo" id="escaneado">
+    <div class="texto aparece">
+      <div class="rotulo"><b>02</b> Escaneado</div>
+      <h2>250 fotos. <em>Um</em> tênis de verdade.</h2>
+      <p>Este modelo veio de um par real, fotografado de todos os ângulos. Sem a cor, sobra a malha crua: cada costura e cada poro da camurça são geometria.</p>
+    </div>
+  </section>
+  <section class="direita" id="materiais" style="justify-content:flex-start">
+    <div class="texto aparece">
+      <div class="rotulo"><b>03</b> Materiais</div>
+      <h2>Camurça que <em>envelhece</em> bem.</h2>
+      <ul class="lista">
+        <li><strong>Camurça</strong><span>no bico, na base e no calcanhar</span></li>
+        <li><strong>Tela respirável</strong><span>nas laterais e no peito do pé</span></li>
+        <li><strong>Couro sintético</strong><span>nos reforços e nos ilhoses</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="final" id="cores">
+    <div class="texto aparece">
+      <div class="rotulo" style="justify-content:center"><b>04</b> Pré-venda</div>
+      <h2>Escolha <em>a sua</em> cor.</h2>
+      <div class="cores">
+        <button data-cor="0" class="ativo" style="--a:#5a5e36;--b:#f2f2f2"><i></i>Oliva</button>
+        <button data-cor="1" style="--a:#2d3a52;--b:#f3f1ea"><i></i>Marinho</button>
+        <button data-cor="2" style="--a:#2c2c2e;--b:#4a4a4c"><i></i>Carvão</button>
+        <button data-cor="3" style="--a:#b4925f;--b:#efe4d0"><i></i>Areia</button>
       </div>
-      <div class="faixa" id="faixa">
-        <article class="painel">
-          <figure><img src="r/macro/camurca.webp" alt="Close da camurça verde-oliva no bico do tênis, com o pelo da camurça e as costuras em relevo" loading="lazy" decoding="async"></figure>
-          <div class="painel-txt">
-            <span class="mono">01</span>
-            <h3 class="serif">Camurça<br><em>escovada</em></h3>
-            <p>No bico e no contraforte. O pelo muda de tom com a luz, e o escaneamento guardou cada fio.</p>
-          </div>
-        </article>
-        <article class="painel">
-          <figure><img src="r/macro/ar.webp" alt="Calcanhar do tênis com a janela de ar e a entressola branca" loading="lazy" decoding="async"></figure>
-          <div class="painel-txt">
-            <span class="mono">02</span>
-            <h3 class="serif">Janela<br><em>de ar</em></h3>
-            <p>A bolsa de ar fica à mostra no calcanhar, entre a entressola e o contraforte nervurado.</p>
-          </div>
-        </article>
-        <article class="painel">
-          <figure><img src="r/macro/tela.webp" alt="Cadarço trançado sobre a tela respirável do peito do pé" loading="lazy" decoding="async"></figure>
-          <div class="painel-txt">
-            <span class="mono">03</span>
-            <h3 class="serif">Tela e<br><em>cadarço</em></h3>
-            <p>Tela de trama fechada no peito do pé e cadarço trançado, passando por ilhoses de couro.</p>
-          </div>
-        </article>
-      </div>
+      <div class="preco">R$ 899</div>
+      <div class="acoes"><a class="cheio" href="#">Garantir o meu</a></div>
+      <div class="conceito">Projeto conceito de portfólio. A Passo não é uma marca real e o tênis não está à venda.<br>Modelo 3D: <a href="https://sketchfab.com/3d-models/nike-air-max-90-essentials-olive-green-feaf82967c5f44bd94aa774228d76d21" style="color:inherit">“Nike Air Max 90 Essentials Olive Green”</a>, de Andre Bond Sr., licença <a href="https://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC BY 4.0</a>. Logos removidos, malha reduzida e cores alteradas.</div>
     </div>
   </section>
-
-  <!-- 03 · MATÉRIA: antes e depois do escaneamento -->
-  <section class="materia" id="materia">
-    <div class="mat-txt">
-      <div class="micro"><b>03</b> Matéria</div>
-      <h2 class="serif">250 fotos viraram<br><em>250 mil vértices.</em></h2>
-      <p>À esquerda, a malha crua do escaneamento. À direita, o mesmo par com luz de estúdio. Arraste a linha.</p>
-    </div>
-    <div class="compara" id="compara" style="--x:50%">
-      <img src="r/barro/cor.webp" alt="Tênis renderizado com cor e materiais" loading="lazy" decoding="async">
-      <div class="compara-barro"><img src="r/barro/barro.webp" alt="O mesmo tênis em barro cinza, mostrando a malha de triângulos do escaneamento" loading="lazy" decoding="async"></div>
-      <div class="compara-linha"><span>⟷</span></div>
-      <span class="compara-tag mono esq">Malha</span><span class="compara-tag mono dir">Render</span>
-    </div>
-  </section>
-
-  <!-- 04 · ATELIER: giro de 360° por cor -->
-  <section class="atelier" id="atelier">
-    <div class="giro" id="giro">
-      <canvas id="tela-giro" aria-label="Tênis girando: arraste para os lados para girar"></canvas>
-      <div class="giro-chao mono"><span id="giro-graus">000°</span><span>Arraste para girar</span></div>
-      <div class="giro-carga" id="giro-carga"></div>
-    </div>
-    <div class="painel-compra">
-      <div class="micro"><b>04</b> Atelier</div>
-      <div class="nome-cor"><span class="serif" id="nome-cor">Oliva</span><small class="mono" id="cod-cor">AR01-OLV</small></div>
-      <div class="rotulo-campo"><span>Cor</span><span id="cor-desc">Camurça oliva, entressola osso</span></div>
-      <div class="amostras" id="amostras"></div>
-      <div class="rotulo-campo"><span>Tamanho</span><a href="#ficha">Ficha</a></div>
-      <div class="tamanhos" id="tamanhos"></div>
-      <div class="compra">
-        <div><span class="preco serif">R$ 899</span><small>ou 10× de R$ 89,90</small></div>
-        <button class="botao" id="reservar" type="button">Reservar este par <span>→</span></button>
-      </div>
-      <p class="aviso">Pré-venda conceito. Entrega estimada em março de 2027.</p>
-    </div>
-  </section>
-
-  <!-- ficha técnica -->
-  <section class="ficha" id="ficha">
-    <div class="micro"><b>05</b> Ficha técnica</div>
-    <dl>
-      <div><dt>Cabedal</dt><dd>Camurça escovada e tela de trama fechada</dd></div>
-      <div><dt>Entressola</dt><dd>Espuma injetada com bolsa de ar visível no calcanhar</dd></div>
-      <div><dt>Solado</dt><dd>Borracha em waffle, com sulcos de flexão</dd></div>
-      <div><dt>Altura</dt><dd class="mono">34 mm calcanhar · 24 mm antepé</dd></div>
-      <div><dt>Peso</dt><dd class="mono">340 g · tamanho 41</dd></div>
-      <div><dt>Render</dt><dd class="mono">Blender Cycles · GPU · 443 quadros</dd></div>
-    </dl>
-  </section>
-  <div class="letreiro" aria-hidden="true"><div id="letreiro"></div></div>
 </main>
-
-<footer class="rodape">
-  <div class="marca grande">Passo<sup>®</sup></div>
-  <p>Projeto conceito de portfólio. A Passo não é uma marca real e o tênis não está à venda.</p>
-  <p class="credito">Modelo 3D: <a href="https://sketchfab.com/3d-models/nike-air-max-90-essentials-olive-green-feaf82967c5f44bd94aa774228d76d21">“Nike Air Max 90 Essentials Olive Green”</a>, de Andre Bond Sr., licença <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Logos removidos, texturas limpas, cores alteradas e cenas renderizadas em Blender Cycles.</p>
-</footer>
-<div class="aviso-toast" id="toast" role="status" aria-live="polite"></div>
-<script src="site.js?v=5"></script>
+<div class="peca"><span>Janela de ar</span></div>
+<div class="peca"><span>Tela respirável</span></div>
+<div class="peca"><span>Camurça no bico</span></div>
+<div class="peca"><span>Solado de borracha</span></div>
+<div class="selo"><i></i><span id="nome-cor">Cor: Oliva</span></div>
+<div class="contador" id="contador"><b>01</b> / 05</div>
+<div class="cursor" id="cursor"></div>
+<script src="motor.js?v=6"></script>
 </body>
 </html>
